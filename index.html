@@ -41,13 +41,17 @@
   .menu-btn {
     background: rgba(255,255,255,0.1);
     border: 1px solid rgba(255,255,255,0.2);
-    width: 44px; height: 44px;
+    padding: 0 16px;
+    height: 44px;
     border-radius: 12px;
-    display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 5px;
+    display: flex; align-items: center; gap: 12px;
     cursor: pointer; transition: background 0.2s;
+    color: #fff; font-family: inherit; font-size: 14px; font-weight: 600;
+    letter-spacing: 0.02em;
   }
   .menu-btn:hover { background: rgba(255,255,255,0.2); }
-  .menu-btn span { display: block; width: 20px; height: 2px; background: #fff; border-radius: 2px; }
+  .menu-icon { display: flex; flex-direction: column; gap: 4px; }
+  .menu-icon span { display: block; width: 18px; height: 2px; background: #fff; border-radius: 2px; }
 
   .right-nav { display: flex; align-items: center; gap: 16px; }
 
@@ -82,7 +86,42 @@
   .user-avatar:hover { transform: scale(1.05); }
   .user-avatar.active { display: flex; }
 
-  /* --- ВЫЕЗЖАЮЩЕЕ МЕНЮ (SIDEBAR) --- */
+  /* --- ГЛАВНЫЙ ЭКРАН (ЦИТАТА) --- */
+  #hero {
+    position: fixed;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    z-index: 5;
+    pointer-events: none;
+    transition: opacity 0.4s ease, transform 0.4s ease;
+  }
+  #hero.hidden { opacity: 0; transform: translate(-50%, -45%); pointer-events: none; }
+
+  #hero h1 {
+    font-size: clamp(48px, 8vw, 96px);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.04em;
+    margin-bottom: 16px;
+    background: linear-gradient(180deg, #ffffff 0%, rgba(255,255,255,0.6) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-shadow: 0 4px 30px rgba(0,0,0,0.5);
+  }
+
+  #hero p {
+    font-size: 16px;
+    color: rgba(255,255,255,0.5);
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  /* --- ВЫЕЗЖАЮЩЕЕ МЕНЮ --- */
   .sidebar-overlay {
     position: fixed;
     top: 0; left: 0; width: 100%; height: 100%;
@@ -127,6 +166,7 @@
   }
   .menu-link:hover { background: rgba(255,255,255,0.05); color: #fff; }
   .menu-link.generate { color: #00ffff; }
+  .star-icon { font-size: 20px; line-height: 1; }
 
   .sidebar-bottom {
     border-top: 1px solid rgba(255,255,255,0.1);
@@ -211,16 +251,44 @@
   .generate-textarea:focus { border-color: rgba(255,255,255,0.4); }
   
   .selectors-row { display: flex; gap: 12px; }
-  .dropdown-group { flex: 1; display: flex; flex-direction: column; gap: 6px; }
-  .dropdown-group label { font-size: 12px; color: rgba(255,255,255,0.5); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+  .dropdown-group { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+  .dropdown-group label { font-size: 11px; color: rgba(255,255,255,0.5); font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; }
+  
+  /* УЛУЧШЕННЫЙ КАСТОМНЫЙ ДРОПДАУН */
+  .custom-select-wrapper { position: relative; width: 100%; }
   .custom-select {
+    width: 100%;
     background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
-    border-radius: 12px; padding: 14px; color: #fff; font-size: 14px; font-family: inherit;
+    border-radius: 12px; padding: 14px 16px; color: #fff; font-size: 14px; font-family: inherit;
     appearance: none; cursor: pointer; outline: none;
-    background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%23FFFFFF%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E");
-    background-repeat: no-repeat; background-position: right 14px top 50%; background-size: 10px auto;
+    transition: border-color 0.2s, background 0.2s;
+    display: flex; justify-content: space-between; align-items: center;
   }
-  .custom-select option { background: #111; color: #fff; }
+  .custom-select:hover { background: rgba(255,255,255,0.08); }
+  .custom-select.open { border-color: rgba(255,255,255,0.4); background: rgba(255,255,255,0.08); }
+  
+  .select-arrow {
+    font-size: 10px; color: rgba(255,255,255,0.5); transition: transform 0.2s;
+  }
+  .custom-select.open .select-arrow { transform: rotate(180deg); }
+  
+  .select-dropdown {
+    position: absolute; top: calc(100% + 4px); left: 0; right: 0;
+    background: #15151c; border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 12px; padding: 6px; z-index: 10;
+    opacity: 0; pointer-events: none; transform: translateY(-4px);
+    transition: all 0.2s; box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+  }
+  .select-dropdown.open { opacity: 1; pointer-events: auto; transform: translateY(0); }
+  
+  .select-option {
+    padding: 10px 12px; font-size: 14px; border-radius: 8px; cursor: pointer;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .select-option:hover { background: rgba(255,255,255,0.08); }
+  .select-option.selected { color: #00ffff; font-weight: 600; }
+  .select-option .check { font-size: 14px; opacity: 0; }
+  .select-option.selected .check { opacity: 1; }
 
   .generate-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
   .cost-display { font-size: 14px; color: rgba(255,255,255,0.6); }
@@ -261,7 +329,6 @@
   .btn-select { background: rgba(255,255,255,0.1); color: #fff; border: none; padding: 12px; border-radius: 100px; font-weight: 600; cursor: pointer; }
   .popular .btn-select { background: #fff; color: #000; }
 
-  /* Тосты */
   .toast {
     position: fixed; top: 80px; left: 50%; transform: translateX(-50%) translateY(-20px);
     background: rgba(0, 255, 200, 0.15); border: 1px solid rgba(0, 255, 200, 0.3); color: #00ffcc;
@@ -276,6 +343,7 @@
     .sidebar.open { transform: translateX(100%); }
     .modal { padding: 24px; }
     .selectors-row { flex-direction: column; }
+    .menu-btn .menu-text { display: none; }
   }
 </style>
 </head>
@@ -285,13 +353,19 @@
 
 <nav>
   <button class="menu-btn" id="menuBtn">
-    <span></span><span></span><span></span>
+    <div class="menu-icon"><span></span><span></span><span></span></div>
+    <span class="menu-text">Menu</span>
   </button>
   <div class="right-nav">
     <button class="btn-login" id="navBtnLogin">Sign In</button>
     <div class="user-avatar" id="navAvatar" onclick="openModal('profile')">U</div>
   </div>
 </nav>
+
+<div id="hero">
+  <h1>Shape. Motion.<br>Flow.</h1>
+  <p>Generative Art in Real-Time</p>
+</div>
 
 <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
@@ -303,7 +377,7 @@
   
   <div class="menu-links">
     <button class="menu-link generate" onclick="openGenerateModal()">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+      <span class="star-icon">✦</span>
       Generate
     </button>
     <button class="menu-link" onclick="openModal('gallery')">Gallery</button>
@@ -347,17 +421,29 @@
     <div class="selectors-row">
       <div class="dropdown-group">
         <label>Type</label>
-        <select class="custom-select" id="genType">
-          <option value="static">Static Image</option>
-          <option value="live">Live Wallpaper</option>
-        </select>
+        <div class="custom-select-wrapper" id="typeSelectWrapper">
+          <div class="custom-select" onclick="toggleDropdown('type')">
+            <span id="typeSelected">Static Image</span>
+            <span class="select-arrow">▼</span>
+          </div>
+          <div class="select-dropdown" id="typeDropdown">
+            <div class="select-option selected" data-value="static" onclick="selectOption('type', 'static', 'Static Image', 0)">Static Image <span class="check">✓</span></div>
+            <div class="select-option" data-value="live" onclick="selectOption('type', 'live', 'Live Wallpaper', 2)">Live Wallpaper <span class="check">✓</span></div>
+          </div>
+        </div>
       </div>
       <div class="dropdown-group">
         <label>Quality</label>
-        <select class="custom-select" id="genQuality">
-          <option value="standard">Standard</option>
-          <option value="advanced">Advanced</option>
-        </select>
+        <div class="custom-select-wrapper" id="qualitySelectWrapper">
+          <div class="custom-select" onclick="toggleDropdown('quality')">
+            <span id="qualitySelected">Standard</span>
+            <span class="select-arrow">▼</span>
+          </div>
+          <div class="select-dropdown" id="qualityDropdown">
+            <div class="select-option selected" data-value="standard" onclick="selectOption('quality', 'standard', 'Standard', 0)">Standard <span class="check">✓</span></div>
+            <div class="select-option" data-value="advanced" onclick="selectOption('quality', 'advanced', 'Advanced', 1)">Advanced <span class="check">✓</span></div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -424,9 +510,7 @@
     <h2>Gallery</h2>
     <button class="btn-close" onclick="closeAllModals()">×</button>
   </div>
-  <div class="gallery-grid" id="galleryGrid">
-    <!-- Заполняется через JS -->
-  </div>
+  <div class="gallery-grid" id="galleryGrid"></div>
 </div>
 
 <!-- МОДАЛКА: ПРАЙСИНГ -->
@@ -487,10 +571,12 @@
 
 <script>
 // ==========================================
-// ЛОГИКА АВТОРИЗАЦИИ И ПОЛЬЗОВАТЕЛЯ
+// ЛОГИКА АВТОРИЗАЦИИ
 // ==========================================
 const navBtnLogin = document.getElementById('navBtnLogin');
 const navAvatar = document.getElementById('navAvatar');
+const overlay = document.getElementById('overlay');
+const hero = document.getElementById('hero');
 let currentUser = null;
 let generatedCode = null;
 
@@ -571,7 +657,85 @@ function handleLogout() {
 }
 
 // ==========================================
-// ЛОГИКА ГЕНЕРАЦИИ
+// КАСТОМНЫЕ ДРОПДАУНЫ
+// ==========================================
+let currentType = 'static';
+let currentQuality = 'standard';
+let currentTypeCost = 0;
+let currentQualityCost = 0;
+
+function toggleDropdown(id) {
+  const dropdown = document.getElementById(id + 'Dropdown');
+  const select = document.querySelector('#' + id + 'SelectWrapper .custom-select');
+  
+  // Закрыть другие
+  document.querySelectorAll('.select-dropdown').forEach(d => {
+    if (d.id !== id + 'Dropdown') d.classList.remove('open');
+  });
+  document.querySelectorAll('.custom-select').forEach(s => {
+    if (s !== select) s.classList.remove('open');
+  });
+  
+  dropdown.classList.toggle('open');
+  select.classList.toggle('open');
+}
+
+function selectOption(id, value, label, extraCost) {
+  const wrapper = document.getElementById(id + 'SelectWrapper');
+  const selectedSpan = wrapper.querySelector('span:first-child');
+  const dropdown = document.getElementById(id + 'Dropdown');
+  const select = wrapper.querySelector('.custom-select');
+  
+  // Обновить текст
+  selectedSpan.textContent = label;
+  
+  // Обновить выбранный класс
+  dropdown.querySelectorAll('.select-option').forEach(opt => {
+    opt.classList.toggle('selected', opt.dataset.value === value);
+  });
+  
+  // Обновить переменные
+  if (id === 'type') {
+    currentType = value;
+    currentTypeCost = extraCost;
+  } else {
+    currentQuality = value;
+    currentQualityCost = extraCost;
+  }
+  
+  // Закрыть
+  dropdown.classList.remove('open');
+  select.classList.remove('open');
+  
+  updateCost();
+}
+
+// Закрытие при клике вне дропдауна
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.custom-select-wrapper')) {
+    document.querySelectorAll('.select-dropdown').forEach(d => d.classList.remove('open'));
+    document.querySelectorAll('.custom-select').forEach(s => s.classList.remove('open'));
+  }
+});
+
+function updateCost() {
+  const cost = 1 + currentTypeCost + currentQualityCost;
+  document.getElementById('genCost').textContent = cost;
+  
+  const btn = document.getElementById('btnDoGenerate');
+  if (currentUser && currentUser.credits < cost) {
+    btn.disabled = true;
+    btn.textContent = 'Not enough credits';
+    btn.onclick = () => { closeAllModals(); openModal('pricing'); };
+  } else {
+    btn.disabled = false;
+    btn.textContent = 'Generate';
+    btn.onclick = executeGeneration;
+  }
+}
+
+// ==========================================
+// ГЕНЕРАЦИЯ
 // ==========================================
 function openGenerateModal() {
   closeSidebar();
@@ -590,41 +754,12 @@ function openGenerateModal() {
   }
 }
 
-function updateCost() {
-  const type = document.getElementById('genType').value;
-  const quality = document.getElementById('genQuality').value;
-  let cost = 1;
-  
-  if (type === 'live') cost += 2;
-  if (quality === 'advanced') cost += 1;
-  
-  document.getElementById('genCost').textContent = cost;
-  
-  const btn = document.getElementById('btnDoGenerate');
-  if (currentUser.credits < cost) {
-    btn.disabled = true;
-    btn.textContent = 'Not enough credits';
-    btn.onclick = () => { closeAllModals(); openModal('pricing'); };
-  } else {
-    btn.disabled = false;
-    btn.textContent = 'Generate';
-    btn.onclick = executeGeneration;
-  }
-}
-
-document.getElementById('genType').addEventListener('change', updateCost);
-document.getElementById('genQuality').addEventListener('change', updateCost);
-
 function executeGeneration() {
-  const type = document.getElementById('genType').value;
-  const quality = document.getElementById('genQuality').value;
   const prompt = document.getElementById('genPrompt').value;
   
   if (!prompt.trim()) return alert('Please describe your wallpaper');
   
-  let cost = 1;
-  if (type === 'live') cost += 2;
-  if (quality === 'advanced') cost += 1;
+  const cost = 1 + currentTypeCost + currentQualityCost;
   
   if (currentUser.credits < cost) return;
   
@@ -632,6 +767,7 @@ function executeGeneration() {
   localStorage.setItem('flux_user', JSON.stringify(currentUser));
   updateUI();
   
+  // Меняем фон для имитации
   const keys = Object.keys(styles);
   let next = currentStyle;
   while (next === currentStyle) next = keys[Math.floor(Math.random() * keys.length)];
@@ -663,15 +799,11 @@ function openGallery() {
 // ==========================================
 // МОДАЛЬНЫЕ ОКНА И МЕНЮ
 // ==========================================
-const overlay = document.getElementById('overlay');
-
 function openModal(id) {
   overlay.classList.add('active');
   document.getElementById('modal-' + id).classList.add('active');
   
-  if (id === 'gallery') {
-    openGallery();
-  }
+  if (id === 'gallery') openGallery();
 }
 
 function closeAllModals() {
@@ -693,7 +825,7 @@ document.getElementById('closeMenuBtn').addEventListener('click', closeSidebar);
 document.getElementById('sidebarOverlay').addEventListener('click', closeSidebar);
 
 // ==========================================
-// ФОНОВЫЕ ГЕНЕРАТОРЫ (ПОЛНЫЙ КОД)
+// ФОНОВЫЕ ГЕНЕРАТОРЫ
 // ==========================================
 const canvas = document.getElementById('c');
 const ctx = canvas.getContext('2d');
