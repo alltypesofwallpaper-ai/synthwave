@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Synthwave Grid</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #03000a; }
+  canvas { display: block; width: 100%; height: 100%; }
+  .hint {
+    position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%);
+    color: rgba(0, 255, 200, 0.35); font-family: monospace; font-size: 12px;
+    pointer-events: none; user-select: none; text-align: center;
+  }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="hint">← → поворот · ↑ ↓ скорость · авто-движение включено</div>
+
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+let W, H;
+function resize() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+// --- Параметры из Python
+const SUN_R_RATIO = 0.15;
+const SUN_Y_RATIO = 0.24;
+const HOR_Y_RATIO = 0.34;
+const FOV_RATIO = 0.38;
+const COLS = 52;
+const ROWS = 38;
+const STEP_Z = 26.0;
+const MAX_WZ = (ROWS - 1) * STEP_Z;
+
+// Палитра (256 цветов)
+const pal = [];
+for (let i = 0; i < 256; i++) {
+  const a = i * Math.PI * 2 / 256;
+  pal.push({
+    r: Math.floor(127.5 * (1 + Math.sin(a))),
+    g: Math.floor(127.5 * (1 + Math.sin(a + 2.094))),
+    b: Math.floor(127.5 * (1 + Math.sin(a + 4.188)))
+  });
+}
+
+// Состояние
+let zOff = 0.0;
+let flyX = 0.0;
+let vx = 0.0;
+let speed = 2.4;
+let hueT = 0.0;
+let autoSpeed = true; // Автодвижение
+
+// Управление
+const keys = {};
+window.addEventListener('keydown', e => {
+  keys[e.key] = true;
+  if (e.key === 'ArrowUp' || e.key === 'ArrowDown') autoSpeed = false;
+});
+window.addEventListener('keyup', e => { keys[e.key] = false; });
+
+// Фон (солнце рисуется один раз в offscreen canvas)
+let bgCanvas = null;
+function buildBg() {
+  bgCanvas = document.createElement('canvas');
+  bgCanvas.width = W;
+  bgCanvas.height = H;
+  const bctx = bgCanvas.getContext('2d');
+  bctx.fillStyle = '#03000a';
+  bctx.fillRect(0, 0, W, H);
+
+  const sunR = Math.floor(H * SUN_R_RATIO);
+  const sunY = Math.floor(H * SUN_Y_RATIO);
+  const sunX = W / 2;
+
+  // Солнце
+  bctx.fillStyle = '#ff007f';
+  bctx.beginPath();
+  bctx.arc(sunX, sunY, sunR, 0, Math.PI * 2);
+  bctx.fill();
+
+  // Бирюзовый контур
+  bctx.strokeStyle = '#00ffff';
+  bctx.lineWidth = 3;
+  bctx.beginPath();
+  bctx.arc(sunX, sunY, sunR, 0, Math.PI * 2);
+  bctx.stroke();
+
+  // Полосы на солнце
+  bctx.fillStyle = '#03000a';
+  const startY = sunY - sunR * 0.2;
+  const endY = sunY + sunR + 10;
+  const stepY = Math.floor(sunR * 0.14);
+  const barH = Math.floor(sunR * 0.05);
+  for (let sy = startY; sy < endY; sy += stepY) {
+    bctx.fillRect(sunX - sunR - 5, sy, sunR * 2 + 10, barH);
+  }
+}
+window.addEventListener('resize', () => { resize(); buildBg(); });
+buildBg();
+
+// Главный цикл
+function loop() {
+  // Обновление состояния
+  if (keys['ArrowLeft']) vx -= 0.015;
+  if (keys['ArrowRight']) vx += 0.015;
+  if (keys['ArrowUp']) speed = Math.min(8.0, speed + 0.06);
+  if (keys['ArrowDown']) speed = Math.max(0.0, speed - 0.06);
+
+  // Авто-движение: если скорость упала или клавиши не трогали, подталкиваем
+  if (autoSpeed) {
+    speed += (3.0 - speed) * 0.02;
+    // Лёгкое покачивание в стороны для живости
+    vx += Math.sin(performance.now() * 0.0003) * 0.002;
+  }
+
+  vx *= 0.92;
+  flyX += vx;
+  zOff += speed;
+  hueT -= 0.8 + speed * 0.35;
+
+  // Рендер
+  ctx.drawImage(bgCanvas, 0, 0);
+
+  const horY = H * HOR_Y_RATIO;
+  const fov = W * FOV_RATIO;
+
+  const grid = [];
+  const wzs = [];
+  const gzs = [];
+  const baseGz = Math.floor(zOff / STEP_Z);
+  const remZ = zOff % STEP_Z;
+
+  // Расчёт точек сетки
+  for (let rz = 0; rz < ROWS; rz++) {
+    let wz = (ROWS - 1 - rz) * STEP_Z + (STEP_Z - remZ);
+    if (wz < 12.0) wz = 12.0;
+    wzs.push(wz);
+    const scale = fov / wz;
+
+    const rowPts = [];
+    const gz = (ROWS - 1 - rz) + baseGz;
+    gzs.push(gz);
+    const gSin = gz * 0.14;
+    const gCos = gz * 0.29;
+    const gHi = gz * 0.61;
+
+    for (let cx = 0; cx < COLS; cx++) {
+      const dx = cx - COLS * 0.5;
+      const gx = cx + flyX;
+
+      let hVal = (
+        Math.sin(gx * 0.18 + gSin) * 68.0 +
+        Math.cos(gx * 0.37 - gCos) * 35.0 +
+        Math.sin(gx * 0.73 + gHi) * 16.0
+      );
+
+      if (dx > -5.5 && dx < 5.5) hVal *= 0.22;
+
+      const wy = 125.0 - hVal - dx * vx * 14.0;
+      rowPts.push({
+        x: W * 0.5 + dx * 38.0 * scale,
+        y: horY + wy * scale
+      });
+    }
+    grid.push(rowPts);
+  }
+
+  // Рисование полигонов
+  for (let rz = 0; rz < ROWS - 1; rz++) {
+    const rCur = grid[rz];
+    const rNxt = grid[rz + 1];
+
+    let fade = Math.max(0.0, Math.min(1.0, 1.0 - (wzs[rz] / MAX_WZ)));
+    fade = Math.pow(fade, 1.4);
+    const idx = Math.floor(hueT - gzs[rz] * 8) & 255;
+    const p = pal[idx];
+    const col = `rgb(${Math.floor(p.r * fade)}, ${Math.floor(p.g * fade)}, ${Math.floor(p.b * fade)})`;
+    const lw = fade > 0.35 ? 2 : 1;
+
+    for (let cx = 0; cx < COLS - 1; cx++) {
+      const p1 = rCur[cx];
+      const p2 = rCur[cx + 1];
+      if ((p1.x < -120 && p2.x < -120) || (p1.x > W + 120 && p2.x > W + 120)) continue;
+
+      const p3 = rNxt[cx + 1];
+      const p4 = rNxt[cx];
+
+      // Заливка ячейки
+      ctx.fillStyle = '#05010e';
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+      ctx.lineTo(p3.x, p3.y);
+      ctx.lineTo(p4.x, p4.y);
+      ctx.closePath();
+      ctx.fill();
+
+      // Линии (горизонталь и вертикаль)
+      if (fade > 0.03) {
+        ctx.strokeStyle = col;
+        ctx.lineWidth = lw;
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(p4.x, p4.y);
+        ctx.stroke();
+      }
+    }
+  }
+
+  requestAnimationFrame(loop);
+}
+
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
