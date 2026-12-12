@@ -404,9 +404,9 @@
 
 <nav>
   <div class="nav-links">
-    <a data-modal="gallery">Gallery</a>
-    <a data-modal="pricing">Pricing</a>
-    <a data-modal="about">About</a>
+    <a onclick="openModal('gallery')">Gallery</a>
+    <a onclick="openModal('pricing')">Pricing</a>
+    <a onclick="openModal('about')">About</a>
   </div>
   <button class="btn-login">Sign In</button>
 </nav>
@@ -430,7 +430,7 @@
 </div>
 
 <!-- МОДАЛКИ -->
-<div class="modal-overlay" id="overlay"></div>
+<div class="modal-overlay" id="overlay" onclick="closeModal()"></div>
 
 <!-- Gallery -->
 <div class="modal" id="modal-gallery">
@@ -503,6 +503,33 @@
 </div>
 
 <script>
+// ==========================================
+// ЛОГИКА МОДАЛЬНЫХ ОКОН
+// ==========================================
+const hero = document.getElementById('hero');
+const overlay = document.getElementById('overlay');
+
+function openModal(id) {
+  // Прячем главный экран
+  hero.classList.add('hidden');
+  // Показываем оверлей и нужное окно
+  overlay.classList.add('active');
+  document.getElementById('modal-' + id).classList.add('active');
+}
+
+function closeModal() {
+  // Возвращаем главный экран
+  hero.classList.remove('hidden');
+  // Прячем оверлей и все окна
+  overlay.classList.remove('active');
+  document.querySelectorAll('.modal').forEach(m => m.classList.remove('active'));
+}
+
+// Закрытие по кнопке Esc
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeModal();
+});
+
 // ==========================================
 // БЛОК ГЕНЕРАТОРОВ
 // ==========================================
@@ -619,4 +646,69 @@ const particles = {
       alpha = Math.max(0, Math.min(1, alpha));
       if (size > 2) {
         const glow = ctx.createRadialGradient(sx, sy, 0, sx, sy, size * 4); glow.addColorStop(0, p.color); glow.addColorStop(0.3, this._alphaColor(p.color, 0.3)); glow.addColorStop(1, this._alphaColor(p.color, 0));
-        ctx.globalAlpha = alpha * 0.35; ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(sx,
+        ctx.globalAlpha = alpha * 0.35; ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(sx, sy, size * 4, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = alpha; ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(sx, sy, size, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+};
+
+// ==========================================
+// ЛОГИКА ИНТЕРФЕЙСА
+// ==========================================
+const styles = { synthwave, aurora, particles };
+let currentStyle = 'synthwave';
+
+const styleBtns = document.querySelectorAll('.style-btn');
+styleBtns.forEach(btn => {
+  btn.addEventListener('click', () => {
+    const name = btn.dataset.style;
+    if (name === currentStyle) return;
+    styleBtns.forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentStyle = name;
+    styles[name].init();
+  });
+});
+
+document.getElementById('btnGenerate').addEventListener('click', () => {
+  const keys = Object.keys(styles);
+  let next = currentStyle;
+  while (next === currentStyle) next = keys[Math.floor(Math.random() * keys.length)];
+  
+  styleBtns.forEach(b => b.classList.toggle('active', b.dataset.style === next));
+  currentStyle = next;
+  styles[next].init();
+  
+  const btn = document.getElementById('btnGenerate');
+  btn.style.transform = 'scale(0.9)';
+  setTimeout(() => btn.style.transform = '', 100);
+});
+
+const dock = document.getElementById('dock');
+let idleTimer;
+function resetIdle() {
+  dock.classList.remove('idle');
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => dock.classList.add('idle'), 4000);
+}
+['mousemove', 'touchstart', 'click', 'keydown'].forEach(ev => window.addEventListener(ev, resetIdle));
+resetIdle();
+
+let rafId = null;
+function loop(t) {
+  styles[currentStyle].draw(t);
+  rafId = requestAnimationFrame(loop);
+}
+resize();
+styles[currentStyle].init();
+rafId = requestAnimationFrame(loop);
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { cancelAnimationFrame(rafId); rafId = null; }
+  else if (!rafId) { rafId = requestAnimationFrame(loop); }
+});
+</script>
+</body>
+</html>
