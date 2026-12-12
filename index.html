@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>FLUX — Generative Wallpapers</title>
+<title>Generative Wallpapers</title>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&display=swap');
 
@@ -17,12 +17,12 @@
     color: #fff;
   }
 
-  /* Canvas на заднем плане */
+  /* Холст теперь на слое 1, а интерфейс на слое 10 */
   #c {
     position: fixed;
     top: 0; left: 0;
     width: 100%; height: 100%;
-    z-index: -1;
+    z-index: 1;
   }
 
   /* --- НАВИГАЦИЯ --- */
@@ -31,28 +31,15 @@
     top: 0; left: 0; width: 100%;
     padding: 24px 40px;
     display: flex;
-    justify-content: space-between;
+    justify-content: flex-end; /* Логотипа нет, прижимаем всё вправо */
     align-items: center;
+    gap: 40px;
     z-index: 10;
     background: linear-gradient(to bottom, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0) 100%);
+    pointer-events: none; /* Пропускаем клики к холсту сквозь пустую область */
   }
 
-  .logo {
-    font-size: 20px;
-    font-weight: 800;
-    letter-spacing: 0.1em;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    cursor: pointer;
-  }
-
-  .logo-icon {
-    width: 24px; height: 24px;
-    background: linear-gradient(135deg, #00ffff, #ff007f);
-    border-radius: 50%;
-    box-shadow: 0 0 15px rgba(0, 255, 255, 0.4);
-  }
+  nav * { pointer-events: auto; }
 
   .nav-links {
     display: flex;
@@ -72,12 +59,14 @@
   .btn-login {
     background: rgba(255,255,255,0.1);
     border: 1px solid rgba(255,255,255,0.2);
+    color: #fff;
     padding: 8px 20px;
     border-radius: 100px;
     font-size: 14px;
     font-weight: 600;
     cursor: pointer;
     transition: all 0.2s;
+    font-family: inherit;
   }
   .btn-login:hover { background: rgba(255,255,255,0.2); }
 
@@ -94,17 +83,16 @@
     max-width: 800px;
     padding: 0 20px;
     z-index: 5;
-    pointer-events: none; /* Чтобы клики проходили сквозь текст, если нужно */
+    pointer-events: none;
   }
 
-  /* Включаем клики обратно для интерактива */
   main * { pointer-events: auto; }
 
   h1 {
-    font-size: clamp(48px, 8vw, 96px);
+    font-size: clamp(48px, 7vw, 88px);
     font-weight: 800;
     line-height: 1.05;
-    letter-spacing: -0.03em;
+    letter-spacing: -0.04em;
     margin-bottom: 24px;
     background: linear-gradient(180deg, #ffffff 0%, rgba(255,255,255,0.7) 100%);
     -webkit-background-clip: text;
@@ -116,12 +104,12 @@
     font-size: 18px;
     color: rgba(255,255,255,0.6);
     margin-bottom: 48px;
-    max-width: 500px;
+    max-width: 460px;
     line-height: 1.5;
     font-weight: 400;
   }
 
-  /* Поле ввода / Генерация */
+  /* Поле ввода */
   .prompt-box {
     display: flex;
     align-items: center;
@@ -138,8 +126,8 @@
   }
 
   .prompt-box:focus-within {
-    border-color: rgba(0, 255, 255, 0.5);
-    box-shadow: 0 10px 40px rgba(0,0,0,0.5), 0 0 20px rgba(0, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.4);
+    box-shadow: 0 10px 40px rgba(0,0,0,0.5), 0 0 20px rgba(255, 255, 255, 0.1);
   }
 
   .prompt-box input {
@@ -170,7 +158,7 @@
   .btn-generate:hover { transform: scale(1.05); }
   .btn-generate:active { transform: scale(0.95); }
 
-  /* --- НИЖНИЙ ДОК (ПАНЕЛЬ) --- */
+  /* --- НИЖНИЙ ДОК --- */
   .dock {
     position: fixed;
     bottom: 32px;
@@ -219,30 +207,8 @@
     box-shadow: 0 2px 10px rgba(0,0,0,0.2);
   }
 
-  .divider {
-    width: 1px; height: 24px;
-    background: rgba(255,255,255,0.1);
-  }
-
-  .btn-save {
-    background: transparent;
-    border: none;
-    color: rgba(255,255,255,0.7);
-    font-family: inherit;
-    font-size: 13px;
-    font-weight: 500;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 8px 12px;
-    border-radius: 100px;
-    transition: color 0.2s, background 0.2s;
-  }
-  .btn-save:hover { color: #fff; background: rgba(255,255,255,0.1); }
-
   @media (max-width: 768px) {
-    nav { padding: 20px; }
+    nav { padding: 20px; justify-content: center; }
     .nav-links { display: none; }
     .dock { width: calc(100% - 32px); justify-content: center; bottom: 16px; }
     .style-btn { padding: 8px 12px; }
@@ -254,10 +220,6 @@
 <canvas id="c"></canvas>
 
 <nav>
-  <div class="logo">
-    <div class="logo-icon"></div>
-    FLUX
-  </div>
   <div class="nav-links">
     <a href="#">Gallery</a>
     <a href="#">Pricing</a>
@@ -267,8 +229,9 @@
 </nav>
 
 <main>
-  <h1>Create. Move.<br>Action.</h1>
-  <p class="subtitle">Generate stunning, living wallpapers directly in your browser. No downloads required.</p>
+  <!-- Изменили текст на более брендовый -->
+  <h1>Shape. Motion.<br>Flow.</h1>
+  <p class="subtitle">Experience generative art in real-time. Pick a style and let it move.</p>
   
   <div class="prompt-box">
     <input type="text" placeholder="Describe your vibe..." id="promptInput">
@@ -284,16 +247,11 @@
     <button class="style-btn" data-style="aurora">Aurora</button>
     <button class="style-btn" data-style="particles">Particles</button>
   </div>
-  <div class="divider"></div>
-  <button class="btn-save" id="btnSave">
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-    Save
-  </button>
 </div>
 
 <script>
 // ==========================================
-// БЛОК ГЕНЕРАТОРОВ (ОСТАЕТСЯ БЕЗ ИЗМЕНЕНИЙ)
+// БЛОК ГЕНЕРАТОРОВ
 // ==========================================
 const canvas = document.getElementById('c');
 const ctx = canvas.getContext('2d');
@@ -309,7 +267,6 @@ function resize() {
 }
 window.addEventListener('resize', resize);
 
-// --- SYNTHWAVE ---
 const synthwave = {
   bg: null, zOff: 0, flyX: 0, vx: 0, speed: 2.4, hueT: 0, pal: [],
   _initPal() {
@@ -368,7 +325,6 @@ const synthwave = {
   }
 };
 
-// --- AURORA ---
 const aurora = {
   waves: [], stars: [],
   init() {
@@ -392,7 +348,6 @@ const aurora = {
   }
 };
 
-// --- PARTICLES ---
 const particles = {
   list: [], FOV: 500, SPEED: 2.5, MAX_Z: 1200,
   init() { this.list = []; for (let i = 0; i < 500; i++) this.list.push(this._spawn(true)); },
@@ -420,7 +375,7 @@ const particles = {
 };
 
 // ==========================================
-// ЛОГИКА ИНТЕРФЕЙСА И УПРАВЛЕНИЯ
+// ЛОГИКА ИНТЕРФЕЙСА
 // ==========================================
 const styles = { synthwave, aurora, particles };
 let currentStyle = 'synthwave';
@@ -437,7 +392,7 @@ styleBtns.forEach(btn => {
   });
 });
 
-// Кнопка генерации (пока просто случайно меняет стиль)
+// Имитация генерации
 document.getElementById('btnGenerate').addEventListener('click', () => {
   const keys = Object.keys(styles);
   let next = currentStyle;
@@ -447,24 +402,9 @@ document.getElementById('btnGenerate').addEventListener('click', () => {
   currentStyle = next;
   styles[next].init();
   
-  // Микро-анимация кнопки
   const btn = document.getElementById('btnGenerate');
   btn.style.transform = 'scale(0.9)';
   setTimeout(() => btn.style.transform = '', 100);
-});
-
-// Сохранение PNG
-document.getElementById('btnSave').addEventListener('click', () => {
-  canvas.toBlob(blob => {
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `flux-${currentStyle}-${Date.now()}.png`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-  }, 'image/png');
 });
 
 // Автоскрытие дока
@@ -478,7 +418,7 @@ function resetIdle() {
 ['mousemove', 'touchstart', 'click', 'keydown'].forEach(ev => window.addEventListener(ev, resetIdle));
 resetIdle();
 
-// Главный цикл
+// Запуск
 let rafId = null;
 function loop(t) {
   styles[currentStyle].draw(t);
