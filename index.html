@@ -1,80 +1,251 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Live Wallpaper Generator</title>
+<title>FLUX — Generative Wallpapers</title>
 <style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&display=swap');
+
   * { margin: 0; padding: 0; box-sizing: border-box; }
+  
   html, body {
     width: 100%; height: 100%;
     overflow: hidden;
     background: #000;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-family: 'Inter', -apple-system, sans-serif;
+    color: #fff;
   }
-  canvas { display: block; cursor: default; }
 
-  .ui {
+  /* Canvas на заднем плане */
+  #c {
     position: fixed;
-    bottom: 24px;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: -1;
+  }
+
+  /* --- НАВИГАЦИЯ --- */
+  nav {
+    position: fixed;
+    top: 0; left: 0; width: 100%;
+    padding: 24px 40px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 10;
+    background: linear-gradient(to bottom, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0) 100%);
+  }
+
+  .logo {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+  }
+
+  .logo-icon {
+    width: 24px; height: 24px;
+    background: linear-gradient(135deg, #00ffff, #ff007f);
+    border-radius: 50%;
+    box-shadow: 0 0 15px rgba(0, 255, 255, 0.4);
+  }
+
+  .nav-links {
+    display: flex;
+    gap: 32px;
+    font-size: 14px;
+    font-weight: 500;
+    color: rgba(255,255,255,0.6);
+  }
+
+  .nav-links a {
+    color: inherit;
+    text-decoration: none;
+    transition: color 0.2s;
+  }
+  .nav-links a:hover { color: #fff; }
+
+  .btn-login {
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.2);
+    padding: 8px 20px;
+    border-radius: 100px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-login:hover { background: rgba(255,255,255,0.2); }
+
+  /* --- ГЛАВНЫЙ ЭКРАН --- */
+  main {
+    position: fixed;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    width: 100%;
+    max-width: 800px;
+    padding: 0 20px;
+    z-index: 5;
+    pointer-events: none; /* Чтобы клики проходили сквозь текст, если нужно */
+  }
+
+  /* Включаем клики обратно для интерактива */
+  main * { pointer-events: auto; }
+
+  h1 {
+    font-size: clamp(48px, 8vw, 96px);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+    margin-bottom: 24px;
+    background: linear-gradient(180deg, #ffffff 0%, rgba(255,255,255,0.7) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-shadow: 0 4px 30px rgba(0,0,0,0.5);
+  }
+
+  .subtitle {
+    font-size: 18px;
+    color: rgba(255,255,255,0.6);
+    margin-bottom: 48px;
+    max-width: 500px;
+    line-height: 1.5;
+    font-weight: 400;
+  }
+
+  /* Поле ввода / Генерация */
+  .prompt-box {
+    display: flex;
+    align-items: center;
+    background: rgba(20, 20, 30, 0.6);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 100px;
+    padding: 8px 8px 8px 24px;
+    width: 100%;
+    max-width: 500px;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+    transition: border-color 0.3s, box-shadow 0.3s;
+  }
+
+  .prompt-box:focus-within {
+    border-color: rgba(0, 255, 255, 0.5);
+    box-shadow: 0 10px 40px rgba(0,0,0,0.5), 0 0 20px rgba(0, 255, 255, 0.1);
+  }
+
+  .prompt-box input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: #fff;
+    font-size: 16px;
+    font-family: inherit;
+  }
+  .prompt-box input::placeholder { color: rgba(255,255,255,0.3); }
+
+  .btn-generate {
+    background: #fff;
+    color: #000;
+    border: none;
+    padding: 12px 24px;
+    border-radius: 100px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .btn-generate:hover { transform: scale(1.05); }
+  .btn-generate:active { transform: scale(0.95); }
+
+  /* --- НИЖНИЙ ДОК (ПАНЕЛЬ) --- */
+  .dock {
+    position: fixed;
+    bottom: 32px;
     left: 50%;
     transform: translateX(-50%);
     display: flex;
-    gap: 8px;
+    gap: 16px;
     align-items: center;
-    padding: 8px;
-    background: rgba(10, 10, 20, 0.55);
+    padding: 8px 16px;
+    background: rgba(10, 10, 15, 0.6);
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255,255,255,0.1);
     border-radius: 100px;
-    transition: opacity 0.6s ease;
     z-index: 10;
-    user-select: none;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    transition: opacity 0.5s;
   }
-  .ui.idle { opacity: 0.15; }
-  .ui:hover { opacity: 1; }
 
-  .styles {
+  .dock.idle { opacity: 0; pointer-events: none; }
+
+  .style-selector {
     display: flex;
-    gap: 2px;
+    gap: 4px;
+    background: rgba(255,255,255,0.05);
+    padding: 4px;
+    border-radius: 100px;
   }
 
-  button {
+  .style-btn {
     background: transparent;
     border: none;
-    color: rgba(255, 255, 255, 0.55);
+    color: rgba(255,255,255,0.5);
     font-family: inherit;
     font-size: 13px;
     font-weight: 500;
-    padding: 10px 18px;
+    padding: 8px 16px;
     border-radius: 100px;
     cursor: pointer;
-    transition: all 0.2s ease;
-    letter-spacing: 0.02em;
-    white-space: nowrap;
+    transition: all 0.2s;
   }
-  button:hover {
+  .style-btn:hover { color: #fff; }
+  .style-btn.active {
+    background: rgba(255,255,255,0.15);
     color: #fff;
-    background: rgba(255, 255, 255, 0.06);
-  }
-  button.active {
-    color: #fff;
-    background: rgba(120, 160, 255, 0.22);
-    box-shadow: 0 0 24px rgba(120, 160, 255, 0.25);
+    box-shadow: 0 2px 10px rgba(0,0,0,0.2);
   }
 
-  button.save {
-    background: rgba(255, 255, 255, 0.1);
-    color: #fff;
-    margin-left: 4px;
+  .divider {
+    width: 1px; height: 24px;
+    background: rgba(255,255,255,0.1);
   }
-  button.save:hover { background: rgba(255, 255, 255, 0.2); }
-  button.save:active { transform: scale(0.96); }
 
-  @media (max-width: 600px) {
-    .ui { bottom: 14px; padding: 6px; gap: 4px; }
-    button { padding: 8px 12px; font-size: 12px; }
+  .btn-save {
+    background: transparent;
+    border: none;
+    color: rgba(255,255,255,0.7);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    border-radius: 100px;
+    transition: color 0.2s, background 0.2s;
+  }
+  .btn-save:hover { color: #fff; background: rgba(255,255,255,0.1); }
+
+  @media (max-width: 768px) {
+    nav { padding: 20px; }
+    .nav-links { display: none; }
+    .dock { width: calc(100% - 32px); justify-content: center; bottom: 16px; }
+    .style-btn { padding: 8px 12px; }
   }
 </style>
 </head>
@@ -82,453 +253,213 @@
 
 <canvas id="c"></canvas>
 
-<div class="ui" id="ui">
-  <div class="styles">
-    <button data-style="synthwave" class="active">Synthwave</button>
-    <button data-style="aurora">Aurora</button>
-    <button data-style="particles">Particles</button>
+<nav>
+  <div class="logo">
+    <div class="logo-icon"></div>
+    FLUX
   </div>
-  <button class="save" id="save">↓ Save PNG</button>
+  <div class="nav-links">
+    <a href="#">Gallery</a>
+    <a href="#">Pricing</a>
+    <a href="#">About</a>
+  </div>
+  <button class="btn-login">Sign In</button>
+</nav>
+
+<main>
+  <h1>Create. Move.<br>Action.</h1>
+  <p class="subtitle">Generate stunning, living wallpapers directly in your browser. No downloads required.</p>
+  
+  <div class="prompt-box">
+    <input type="text" placeholder="Describe your vibe..." id="promptInput">
+    <button class="btn-generate" id="btnGenerate">
+      Generate
+    </button>
+  </div>
+</main>
+
+<div class="dock" id="dock">
+  <div class="style-selector">
+    <button class="style-btn active" data-style="synthwave">Synthwave</button>
+    <button class="style-btn" data-style="aurora">Aurora</button>
+    <button class="style-btn" data-style="particles">Particles</button>
+  </div>
+  <div class="divider"></div>
+  <button class="btn-save" id="btnSave">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+    Save
+  </button>
 </div>
 
 <script>
+// ==========================================
+// БЛОК ГЕНЕРАТОРОВ (ОСТАЕТСЯ БЕЗ ИЗМЕНЕНИЙ)
+// ==========================================
 const canvas = document.getElementById('c');
 const ctx = canvas.getContext('2d');
-
 let W, H, dpr;
 
 function resize() {
   dpr = Math.min(window.devicePixelRatio || 1, 2);
-  W = window.innerWidth;
-  H = window.innerHeight;
-  canvas.width = W * dpr;
-  canvas.height = H * dpr;
-  canvas.style.width = W + 'px';
-  canvas.style.height = H + 'px';
+  W = window.innerWidth; H = window.innerHeight;
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  if (styles[currentStyle] && styles[currentStyle].init) {
-    styles[currentStyle].init();
-  }
+  if (styles[currentStyle] && styles[currentStyle].init) styles[currentStyle].init();
 }
 window.addEventListener('resize', resize);
 
-// ============ SYNTHWAVE ============
+// --- SYNTHWAVE ---
 const synthwave = {
-  bg: null,
-  zOff: 0,
-  flyX: 0,
-  vx: 0,
-  speed: 2.4,
-  hueT: 0,
-  pal: [],
-
+  bg: null, zOff: 0, flyX: 0, vx: 0, speed: 2.4, hueT: 0, pal: [],
   _initPal() {
     this.pal = [];
     for (let i = 0; i < 256; i++) {
       const a = i * Math.PI * 2 / 256;
-      this.pal.push({
-        r: Math.floor(127.5 * (1 + Math.sin(a))),
-        g: Math.floor(127.5 * (1 + Math.sin(a + 2.094))),
-        b: Math.floor(127.5 * (1 + Math.sin(a + 4.188)))
-      });
+      this.pal.push({ r: Math.floor(127.5 * (1 + Math.sin(a))), g: Math.floor(127.5 * (1 + Math.sin(a + 2.094))), b: Math.floor(127.5 * (1 + Math.sin(a + 4.188))) });
     }
   },
-
   _buildBg() {
-    this.bg = document.createElement('canvas');
-    this.bg.width = W;
-    this.bg.height = H;
+    this.bg = document.createElement('canvas'); this.bg.width = W; this.bg.height = H;
     const b = this.bg.getContext('2d');
-
-    b.fillStyle = '#03000a';
-    b.fillRect(0, 0, W, H);
-
-    const sunR = Math.floor(H * 0.15);
-    const sunY = Math.floor(H * 0.24);
-    const sunX = W / 2;
-
-    // Солнце с вертикальным градиентом
+    b.fillStyle = '#03000a'; b.fillRect(0, 0, W, H);
+    const sunR = Math.floor(H * 0.15), sunY = Math.floor(H * 0.24), sunX = W / 2;
     const sunGrad = b.createLinearGradient(sunX, sunY - sunR, sunX, sunY + sunR);
-    sunGrad.addColorStop(0, '#ffe04a');
-    sunGrad.addColorStop(0.35, '#ff5ec4');
-    sunGrad.addColorStop(1, '#ff007f');
-    b.fillStyle = sunGrad;
-    b.beginPath();
-    b.arc(sunX, sunY, sunR, 0, Math.PI * 2);
-    b.fill();
-
-    // Бирюзовый контур
-    b.strokeStyle = '#00ffff';
-    b.lineWidth = 3;
-    b.beginPath();
-    b.arc(sunX, sunY, sunR, 0, Math.PI * 2);
-    b.stroke();
-
-    // Полосы
+    sunGrad.addColorStop(0, '#ffe04a'); sunGrad.addColorStop(0.35, '#ff5ec4'); sunGrad.addColorStop(1, '#ff007f');
+    b.fillStyle = sunGrad; b.beginPath(); b.arc(sunX, sunY, sunR, 0, Math.PI * 2); b.fill();
+    b.strokeStyle = '#00ffff'; b.lineWidth = 3; b.beginPath(); b.arc(sunX, sunY, sunR, 0, Math.PI * 2); b.stroke();
     b.fillStyle = '#03000a';
-    const startY = sunY - sunR * 0.15;
-    const endY = sunY + sunR + 10;
-    const stepY = Math.floor(sunR * 0.13);
-    const barH = Math.floor(sunR * 0.045);
-    for (let sy = startY; sy < endY; sy += stepY) {
-      b.fillRect(sunX - sunR - 5, sy, sunR * 2 + 10, barH);
-    }
-
-    // Звёзды над горизонтом
-    for (let i = 0; i < 120; i++) {
-      const sx = Math.random() * W;
-      const sy = Math.random() * H * 0.4;
-      const a = 0.2 + Math.random() * 0.6;
-      b.fillStyle = `rgba(255,255,255,${a})`;
-      b.fillRect(sx, sy, 1.2, 1.2);
-    }
+    const startY = sunY - sunR * 0.15, endY = sunY + sunR + 10, stepY = Math.floor(sunR * 0.13), barH = Math.floor(sunR * 0.045);
+    for (let sy = startY; sy < endY; sy += stepY) b.fillRect(sunX - sunR - 5, sy, sunR * 2 + 10, barH);
+    for (let i = 0; i < 120; i++) { b.fillStyle = `rgba(255,255,255,${0.2 + Math.random() * 0.6})`; b.fillRect(Math.random() * W, Math.random() * H * 0.4, 1.2, 1.2); }
   },
-
-  init() {
-    if (!this.pal.length) this._initPal();
-    this.zOff = 0;
-    this.flyX = 0;
-    this.vx = 0;
-    this.speed = 2.4;
-    this.hueT = 0;
-    this._buildBg();
-  },
-
+  init() { if (!this.pal.length) this._initPal(); this.zOff = 0; this.flyX = 0; this.vx = 0; this.speed = 2.4; this.hueT = 0; this._buildBg(); },
   draw(t) {
-    const dt = 1 / 60;
-
-    // Авто-движение
     this.speed += (3.0 - this.speed) * 0.02;
     this.vx += Math.sin(performance.now() * 0.0003) * 0.002;
-
-    this.vx *= 0.92;
-    this.flyX += this.vx;
-    this.zOff += this.speed;
-    this.hueT -= 0.8 + this.speed * 0.35;
-
+    this.vx *= 0.92; this.flyX += this.vx; this.zOff += this.speed; this.hueT -= 0.8 + this.speed * 0.35;
     ctx.drawImage(this.bg, 0, 0);
-
-    const horY = H * 0.34;
-    const fov = W * 0.38;
-    const COLS = 52;
-    const ROWS = 38;
-    const STEP_Z = 26.0;
-    const MAX_WZ = (ROWS - 1) * STEP_Z;
-
-    const grid = [];
-    const wzs = [];
-    const gzs = [];
-    const baseGz = Math.floor(this.zOff / STEP_Z);
-    const remZ = this.zOff % STEP_Z;
-
+    const horY = H * 0.34, fov = W * 0.38, COLS = 52, ROWS = 38, STEP_Z = 26.0, MAX_WZ = (ROWS - 1) * STEP_Z;
+    const grid = [], wzs = [], gzs = [], baseGz = Math.floor(this.zOff / STEP_Z), remZ = this.zOff % STEP_Z;
     for (let rz = 0; rz < ROWS; rz++) {
-      let wz = (ROWS - 1 - rz) * STEP_Z + (STEP_Z - remZ);
-      if (wz < 12.0) wz = 12.0;
-      wzs.push(wz);
-      const scale = fov / wz;
-      const rowPts = [];
-      const gz = (ROWS - 1 - rz) + baseGz;
-      gzs.push(gz);
-      const gSin = gz * 0.14;
-      const gCos = gz * 0.29;
-      const gHi = gz * 0.61;
-
+      let wz = (ROWS - 1 - rz) * STEP_Z + (STEP_Z - remZ); if (wz < 12.0) wz = 12.0;
+      wzs.push(wz); const scale = fov / wz, rowPts = [];
+      const gz = (ROWS - 1 - rz) + baseGz; gzs.push(gz);
       for (let cx = 0; cx < COLS; cx++) {
-        const dx = cx - COLS * 0.5;
-        const gx = cx + this.flyX;
-
-        let hVal = (
-          Math.sin(gx * 0.18 + gSin) * 68.0 +
-          Math.cos(gx * 0.37 - gCos) * 35.0 +
-          Math.sin(gx * 0.73 + gHi) * 16.0
-        );
+        const dx = cx - COLS * 0.5, gx = cx + this.flyX;
+        let hVal = Math.sin(gx * 0.18 + gz * 0.14) * 68.0 + Math.cos(gx * 0.37 - gz * 0.29) * 35.0 + Math.sin(gx * 0.73 + gz * 0.61) * 16.0;
         if (dx > -5.5 && dx < 5.5) hVal *= 0.22;
-
-        const wy = 125.0 - hVal - dx * this.vx * 14.0;
-        rowPts.push({
-          x: W * 0.5 + dx * 38.0 * scale,
-          y: horY + wy * scale
-        });
+        rowPts.push({ x: W * 0.5 + dx * 38.0 * scale, y: horY + (125.0 - hVal - dx * this.vx * 14.0) * scale });
       }
       grid.push(rowPts);
     }
-
     for (let rz = 0; rz < ROWS - 1; rz++) {
-      const rCur = grid[rz];
-      const rNxt = grid[rz + 1];
-
-      let fade = Math.max(0, Math.min(1, 1 - wzs[rz] / MAX_WZ));
-      fade = Math.pow(fade, 1.4);
-      const idx = Math.floor(this.hueT - gzs[rz] * 8) & 255;
-      const p = this.pal[idx];
-      const col = `rgb(${Math.floor(p.r * fade)}, ${Math.floor(p.g * fade)}, ${Math.floor(p.b * fade)})`;
-      const lw = fade > 0.35 ? 2 : 1;
-
+      const rCur = grid[rz], rNxt = grid[rz + 1];
+      let fade = Math.pow(Math.max(0, Math.min(1, 1 - wzs[rz] / MAX_WZ)), 1.4);
+      const idx = Math.floor(this.hueT - gzs[rz] * 8) & 255, p = this.pal[idx];
+      const col = `rgb(${Math.floor(p.r * fade)}, ${Math.floor(p.g * fade)}, ${Math.floor(p.b * fade)})`, lw = fade > 0.35 ? 2 : 1;
       for (let cx = 0; cx < COLS - 1; cx++) {
-        const p1 = rCur[cx];
-        const p2 = rCur[cx + 1];
+        const p1 = rCur[cx], p2 = rCur[cx + 1], p3 = rNxt[cx + 1], p4 = rNxt[cx];
         if ((p1.x < -120 && p2.x < -120) || (p1.x > W + 120 && p2.x > W + 120)) continue;
-
-        const p3 = rNxt[cx + 1];
-        const p4 = rNxt[cx];
-
-        ctx.fillStyle = '#05010e';
-        ctx.beginPath();
-        ctx.moveTo(p1.x, p1.y);
-        ctx.lineTo(p2.x, p2.y);
-        ctx.lineTo(p3.x, p3.y);
-        ctx.lineTo(p4.x, p4.y);
-        ctx.closePath();
-        ctx.fill();
-
-        if (fade > 0.03) {
-          ctx.strokeStyle = col;
-          ctx.lineWidth = lw;
-          ctx.beginPath();
-          ctx.moveTo(p1.x, p1.y);
-          ctx.lineTo(p2.x, p2.y);
-          ctx.stroke();
-
-          ctx.beginPath();
-          ctx.moveTo(p1.x, p1.y);
-          ctx.lineTo(p4.x, p4.y);
-          ctx.stroke();
-        }
+        ctx.fillStyle = '#05010e'; ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y); ctx.lineTo(p4.x, p4.y); ctx.fill();
+        if (fade > 0.03) { ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke(); ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p4.x, p4.y); ctx.stroke(); }
       }
     }
   }
 };
 
-// ============ AURORA ============
+// --- AURORA ---
 const aurora = {
-  waves: [],
-  stars: [],
-
+  waves: [], stars: [],
   init() {
-    this.waves = [];
-    const palettes = [
-      ['rgba(0, 255, 200, 0.55)', 'rgba(0, 80, 200, 0.0)'],
-      ['rgba(120, 80, 255, 0.45)', 'rgba(40, 0, 120, 0.0)'],
-      ['rgba(255, 80, 200, 0.35)', 'rgba(120, 0, 80, 0.0)'],
-      ['rgba(80, 255, 180, 0.5)', 'rgba(0, 100, 60, 0.0)'],
-      ['rgba(200, 120, 255, 0.35)', 'rgba(60, 0, 100, 0.0)'],
-      ['rgba(100, 220, 255, 0.4)', 'rgba(0, 60, 120, 0.0)']
-    ];
-    for (let i = 0; i < 6; i++) {
-      this.waves.push({
-        color: palettes[i][0],
-        fade: palettes[i][1],
-        yBase: H * (0.35 + i * 0.08),
-        height: H * (0.25 + Math.random() * 0.2),
-        amp: 40 + Math.random() * 60,
-        freq: 0.003 + Math.random() * 0.003,
-        speed: 0.00015 + Math.random() * 0.0003,
-        phase: Math.random() * Math.PI * 2,
-        skew: (Math.random() - 0.5) * 0.6
-      });
-    }
-
-    this.stars = [];
-    for (let i = 0; i < 180; i++) {
-      this.stars.push({
-        x: Math.random() * W,
-        y: Math.random() * H * 0.65,
-        r: 0.4 + Math.random() * 1.2,
-        phase: Math.random() * Math.PI * 2,
-        speed: 0.001 + Math.random() * 0.002
-      });
-    }
+    this.waves = []; const palettes = [['rgba(0, 255, 200, 0.55)', 'rgba(0, 80, 200, 0.0)'], ['rgba(120, 80, 255, 0.45)', 'rgba(40, 0, 120, 0.0)'], ['rgba(255, 80, 200, 0.35)', 'rgba(120, 0, 80, 0.0)'], ['rgba(80, 255, 180, 0.5)', 'rgba(0, 100, 60, 0.0)'], ['rgba(200, 120, 255, 0.35)', 'rgba(60, 0, 100, 0.0)'], ['rgba(100, 220, 255, 0.4)', 'rgba(0, 60, 120, 0.0)']];
+    for (let i = 0; i < 6; i++) this.waves.push({ color: palettes[i][0], fade: palettes[i][1], yBase: H * (0.35 + i * 0.08), height: H * (0.25 + Math.random() * 0.2), amp: 40 + Math.random() * 60, freq: 0.003 + Math.random() * 0.003, speed: 0.00015 + Math.random() * 0.0003, phase: Math.random() * Math.PI * 2, skew: (Math.random() - 0.5) * 0.6 });
+    this.stars = []; for (let i = 0; i < 180; i++) this.stars.push({ x: Math.random() * W, y: Math.random() * H * 0.65, r: 0.4 + Math.random() * 1.2, phase: Math.random() * Math.PI * 2, speed: 0.001 + Math.random() * 0.002 });
   },
-
   draw(t) {
-    // Фон
-    const bg = ctx.createLinearGradient(0, 0, 0, H);
-    bg.addColorStop(0, '#02030f');
-    bg.addColorStop(0.5, '#04061a');
-    bg.addColorStop(1, '#080820');
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, W, H);
-
-    // Звёзды
-    for (const s of this.stars) {
-      const tw = 0.5 + 0.5 * Math.sin(t * s.speed + s.phase);
-      ctx.globalAlpha = 0.3 + tw * 0.5;
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(s.x, s.y, s.r, s.r);
-    }
-    ctx.globalAlpha = 1;
-
-    // Аврора — слои с блюром и режимом lighter
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.filter = 'blur(40px)';
-
+    const bg = ctx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#02030f'); bg.addColorStop(0.5, '#04061a'); bg.addColorStop(1, '#080820'); ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    for (const s of this.stars) { ctx.globalAlpha = 0.3 + (0.5 + 0.5 * Math.sin(t * s.speed + s.phase)) * 0.5; ctx.fillStyle = '#fff'; ctx.fillRect(s.x, s.y, s.r, s.r); }
+    ctx.globalAlpha = 1; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.filter = 'blur(40px)';
     for (const w of this.waves) {
-      const topY = w.yBase - w.height;
-      const grad = ctx.createLinearGradient(0, topY, 0, w.yBase);
-      grad.addColorStop(0, w.fade);
-      grad.addColorStop(1, w.color);
-      ctx.fillStyle = grad;
-
+      const topY = w.yBase - w.height, grad = ctx.createLinearGradient(0, topY, 0, w.yBase); grad.addColorStop(0, w.fade); grad.addColorStop(1, w.color); ctx.fillStyle = grad;
       ctx.beginPath();
-      // нижняя кромка (волнистая)
-      for (let x = -100; x <= W + 100; x += 12) {
-        const y = w.yBase + Math.sin(x * w.freq + t * w.speed + w.phase) * w.amp
-                  + Math.sin(x * w.freq * 2.3 + t * w.speed * 1.7) * w.amp * 0.3;
-        if (x === -100) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      }
-      // верхняя кромка (волнистая, смещённая)
-      for (let x = W + 100; x >= -100; x -= 12) {
-        const y = topY + Math.sin(x * w.freq + t * w.speed + w.phase + w.skew) * w.amp * 0.7;
-        ctx.lineTo(x, y);
-      }
-      ctx.closePath();
-      ctx.fill();
+      for (let x = -100; x <= W + 100; x += 12) { const y = w.yBase + Math.sin(x * w.freq + t * w.speed + w.phase) * w.amp + Math.sin(x * w.freq * 2.3 + t * w.speed * 1.7) * w.amp * 0.3; if (x === -100) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
+      for (let x = W + 100; x >= -100; x -= 12) ctx.lineTo(x, topY + Math.sin(x * w.freq + t * w.speed + w.phase + w.skew) * w.amp * 0.7);
+      ctx.closePath(); ctx.fill();
     }
     ctx.restore();
-
-    // Виньетка
-    const vig = ctx.createRadialGradient(W/2, H/2, Math.min(W,H) * 0.3, W/2, H/2, Math.max(W,H) * 0.8);
-    vig.addColorStop(0, 'rgba(0,0,0,0)');
-    vig.addColorStop(1, 'rgba(0,0,0,0.5)');
-    ctx.fillStyle = vig;
-    ctx.fillRect(0, 0, W, H);
+    const vig = ctx.createRadialGradient(W/2, H/2, Math.min(W,H) * 0.3, W/2, H/2, Math.max(W,H) * 0.8); vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(0,0,0,0.5)'); ctx.fillStyle = vig; ctx.fillRect(0, 0, W, H);
   }
 };
 
-// ============ PARTICLES ============
+// --- PARTICLES ---
 const particles = {
-  list: [],
-  FOV: 500,
-  SPEED: 2.5,
-  MAX_Z: 1200,
-
-  init() {
-    this.list = [];
-    const count = 500;
-    for (let i = 0; i < count; i++) {
-      this.list.push(this._spawn(true));
-    }
-  },
-
-  _spawn(initial) {
-    return {
-      x: (Math.random() - 0.5) * 2200,
-      y: (Math.random() - 0.5) * 2200,
-      z: initial ? 10 + Math.random() * this.MAX_Z : this.MAX_Z,
-      r: 0.4 + Math.random() * 1.8,
-      color: Math.random() < 0.15 ? '#ffd6a8' : (Math.random() < 0.4 ? '#a8c8ff' : '#ffffff')
-    };
-  },
-
+  list: [], FOV: 500, SPEED: 2.5, MAX_Z: 1200,
+  init() { this.list = []; for (let i = 0; i < 500; i++) this.list.push(this._spawn(true)); },
+  _spawn(initial) { return { x: (Math.random() - 0.5) * 2200, y: (Math.random() - 0.5) * 2200, z: initial ? 10 + Math.random() * this.MAX_Z : this.MAX_Z, r: 0.4 + Math.random() * 1.8, color: Math.random() < 0.15 ? '#ffd6a8' : (Math.random() < 0.4 ? '#a8c8ff' : '#ffffff') }; },
+  _alphaColor(hex, a) { return `rgba(${parseInt(hex.slice(1, 3), 16)},${parseInt(hex.slice(3, 5), 16)},${parseInt(hex.slice(5, 7), 16)},${a})`; },
   draw(t) {
-    // Фон
-    const bg = ctx.createRadialGradient(W/2, H/2, 0, W/2, H/2, Math.max(W, H) * 0.9);
-    bg.addColorStop(0, '#0a0a1f');
-    bg.addColorStop(0.5, '#050510');
-    bg.addColorStop(1, '#000000');
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, W, H);
-
-    // Туманность
-    const neb = ctx.createRadialGradient(W * 0.3, H * 0.4, 0, W * 0.3, H * 0.4, Math.max(W,H) * 0.5);
-    neb.addColorStop(0, 'rgba(60, 40, 120, 0.08)');
-    neb.addColorStop(1, 'rgba(60, 40, 120, 0)');
-    ctx.fillStyle = neb;
-    ctx.fillRect(0, 0, W, H);
-
-    const FOV = this.FOV;
+    const bg = ctx.createRadialGradient(W/2, H/2, 0, W/2, H/2, Math.max(W, H) * 0.9); bg.addColorStop(0, '#0a0a1f'); bg.addColorStop(0.5, '#050510'); bg.addColorStop(1, '#000'); ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
     const cx = W / 2, cy = H / 2;
-
     for (const p of this.list) {
       p.z -= this.SPEED;
-
-      if (p.z < 5) {
-        Object.assign(p, this._spawn(false));
-        continue;
-      }
-
-      const scale = FOV / p.z;
-      const sx = cx + p.x * scale;
-      const sy = cy + p.y * scale;
-
+      if (p.z < 5) { Object.assign(p, this._spawn(false)); continue; }
+      const scale = this.FOV / p.z, sx = cx + p.x * scale, sy = cy + p.y * scale;
       if (sx < -50 || sx > W + 50 || sy < -50 || sy > H + 50) continue;
-
-      // Размер зависит от глубины, но с ограничением
       const size = Math.min(p.r * scale, 25);
-
-      // Прозрачность: появляется вдалеке, ярче в середине, гаснет у камеры
-      let alpha;
-      if (p.z > this.MAX_Z * 0.8) {
-        alpha = (this.MAX_Z - p.z) / (this.MAX_Z * 0.2);
-      } else if (p.z < 60) {
-        alpha = p.z / 60;
-      } else {
-        alpha = 1;
-      }
+      let alpha = (p.z > this.MAX_Z * 0.8) ? (this.MAX_Z - p.z) / (this.MAX_Z * 0.2) : ((p.z < 60) ? p.z / 60 : 1);
       alpha = Math.max(0, Math.min(1, alpha));
-
-      // Свечение для крупных
       if (size > 2) {
-        const glow = ctx.createRadialGradient(sx, sy, 0, sx, sy, size * 4);
-        glow.addColorStop(0, p.color);
-        glow.addColorStop(0.3, this._alphaColor(p.color, 0.3));
-        glow.addColorStop(1, this._alphaColor(p.color, 0));
-        ctx.globalAlpha = alpha * 0.35;
-        ctx.fillStyle = glow;
-        ctx.beginPath();
-        ctx.arc(sx, sy, size * 4, 0, Math.PI * 2);
-        ctx.fill();
+        const glow = ctx.createRadialGradient(sx, sy, 0, sx, sy, size * 4); glow.addColorStop(0, p.color); glow.addColorStop(0.3, this._alphaColor(p.color, 0.3)); glow.addColorStop(1, this._alphaColor(p.color, 0));
+        ctx.globalAlpha = alpha * 0.35; ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(sx, sy, size * 4, 0, Math.PI * 2); ctx.fill();
       }
-
-      // Ядро частицы
-      ctx.globalAlpha = alpha;
-      ctx.fillStyle = p.color;
-      ctx.beginPath();
-      ctx.arc(sx, sy, size, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.globalAlpha = alpha; ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(sx, sy, size, 0, Math.PI * 2); ctx.fill();
     }
     ctx.globalAlpha = 1;
-  },
-
-  _alphaColor(hex, a) {
-    const r = parseInt(hex.slice(1, 3), 16);
-    const g = parseInt(hex.slice(3, 5), 16);
-    const b = parseInt(hex.slice(5, 7), 16);
-    return `rgba(${r},${g},${b},${a})`;
   }
 };
 
-// ============ REGISTRY ============
-const styles = {
-  synthwave: synthwave,
-  aurora: aurora,
-  particles: particles
-};
+// ==========================================
+// ЛОГИКА ИНТЕРФЕЙСА И УПРАВЛЕНИЯ
+// ==========================================
+const styles = { synthwave, aurora, particles };
 let currentStyle = 'synthwave';
 
-// ============ UI ============
-const ui = document.getElementById('ui');
-const styleButtons = document.querySelectorAll('[data-style]');
-
-styleButtons.forEach(btn => {
+const styleBtns = document.querySelectorAll('.style-btn');
+styleBtns.forEach(btn => {
   btn.addEventListener('click', () => {
     const name = btn.dataset.style;
     if (name === currentStyle) return;
-    styleButtons.forEach(b => b.classList.remove('active'));
+    styleBtns.forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     currentStyle = name;
     styles[name].init();
   });
 });
 
-document.getElementById('save').addEventListener('click', () => {
+// Кнопка генерации (пока просто случайно меняет стиль)
+document.getElementById('btnGenerate').addEventListener('click', () => {
+  const keys = Object.keys(styles);
+  let next = currentStyle;
+  while (next === currentStyle) next = keys[Math.floor(Math.random() * keys.length)];
+  
+  styleBtns.forEach(b => b.classList.toggle('active', b.dataset.style === next));
+  currentStyle = next;
+  styles[next].init();
+  
+  // Микро-анимация кнопки
+  const btn = document.getElementById('btnGenerate');
+  btn.style.transform = 'scale(0.9)';
+  setTimeout(() => btn.style.transform = '', 100);
+});
+
+// Сохранение PNG
+document.getElementById('btnSave').addEventListener('click', () => {
   canvas.toBlob(blob => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `wallpaper-${currentStyle}-${Date.now()}.png`;
+    a.download = `flux-${currentStyle}-${Date.now()}.png`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -536,39 +467,30 @@ document.getElementById('save').addEventListener('click', () => {
   }, 'image/png');
 });
 
-// Автоскрытие панели
+// Автоскрытие дока
+const dock = document.getElementById('dock');
 let idleTimer;
 function resetIdle() {
-  ui.classList.remove('idle');
+  dock.classList.remove('idle');
   clearTimeout(idleTimer);
-  idleTimer = setTimeout(() => ui.classList.add('idle'), 3000);
+  idleTimer = setTimeout(() => dock.classList.add('idle'), 4000);
 }
-['mousemove', 'touchstart', 'click', 'keydown'].forEach(ev =>
-  window.addEventListener(ev, resetIdle)
-);
+['mousemove', 'touchstart', 'click', 'keydown'].forEach(ev => window.addEventListener(ev, resetIdle));
 resetIdle();
 
-// ============ LOOP ============
+// Главный цикл
 let rafId = null;
-
 function loop(t) {
   styles[currentStyle].draw(t);
   rafId = requestAnimationFrame(loop);
 }
-
-// Инициализация
-resize(); // вызовет init текущего стиля
+resize();
 styles[currentStyle].init();
 rafId = requestAnimationFrame(loop);
 
-// Пауза при уходе со вкладки (экономия CPU/батареи)
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) {
-    cancelAnimationFrame(rafId);
-    rafId = null;
-  } else if (!rafId) {
-    rafId = requestAnimationFrame(loop);
-  }
+  if (document.hidden) { cancelAnimationFrame(rafId); rafId = null; }
+  else if (!rafId) { rafId = requestAnimationFrame(loop); }
 });
 </script>
 </body>
