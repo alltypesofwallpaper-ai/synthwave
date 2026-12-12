@@ -3,229 +3,573 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Synthwave Grid</title>
+<title>Live Wallpaper Generator</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  html, body { width: 100%; height: 100%; overflow: hidden; background: #03000a; }
-  canvas { display: block; width: 100%; height: 100%; }
-  .hint {
-    position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%);
-    color: rgba(0, 255, 200, 0.35); font-family: monospace; font-size: 12px;
-    pointer-events: none; user-select: none; text-align: center;
+  html, body {
+    width: 100%; height: 100%;
+    overflow: hidden;
+    background: #000;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+  canvas { display: block; cursor: default; }
+
+  .ui {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding: 8px;
+    background: rgba(10, 10, 20, 0.55);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 100px;
+    transition: opacity 0.6s ease;
+    z-index: 10;
+    user-select: none;
+  }
+  .ui.idle { opacity: 0.15; }
+  .ui:hover { opacity: 1; }
+
+  .styles {
+    display: flex;
+    gap: 2px;
+  }
+
+  button {
+    background: transparent;
+    border: none;
+    color: rgba(255, 255, 255, 0.55);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 10px 18px;
+    border-radius: 100px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+  button:hover {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.06);
+  }
+  button.active {
+    color: #fff;
+    background: rgba(120, 160, 255, 0.22);
+    box-shadow: 0 0 24px rgba(120, 160, 255, 0.25);
+  }
+
+  button.save {
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+    margin-left: 4px;
+  }
+  button.save:hover { background: rgba(255, 255, 255, 0.2); }
+  button.save:active { transform: scale(0.96); }
+
+  @media (max-width: 600px) {
+    .ui { bottom: 14px; padding: 6px; gap: 4px; }
+    button { padding: 8px 12px; font-size: 12px; }
   }
 </style>
 </head>
 <body>
+
 <canvas id="c"></canvas>
-<div class="hint">← → поворот · ↑ ↓ скорость · авто-движение включено</div>
+
+<div class="ui" id="ui">
+  <div class="styles">
+    <button data-style="synthwave" class="active">Synthwave</button>
+    <button data-style="aurora">Aurora</button>
+    <button data-style="particles">Particles</button>
+  </div>
+  <button class="save" id="save">↓ Save PNG</button>
+</div>
 
 <script>
 const canvas = document.getElementById('c');
-const ctx = canvas.getContext('2d', { willReadFrequently: true });
+const ctx = canvas.getContext('2d');
 
-let W, H;
+let W, H, dpr;
+
 function resize() {
-  W = canvas.width = window.innerWidth;
-  H = canvas.height = window.innerHeight;
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth;
+  H = window.innerHeight;
+  canvas.width = W * dpr;
+  canvas.height = H * dpr;
+  canvas.style.width = W + 'px';
+  canvas.style.height = H + 'px';
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (styles[currentStyle] && styles[currentStyle].init) {
+    styles[currentStyle].init();
+  }
 }
 window.addEventListener('resize', resize);
-resize();
 
-// --- Параметры из Python
-const SUN_R_RATIO = 0.15;
-const SUN_Y_RATIO = 0.24;
-const HOR_Y_RATIO = 0.34;
-const FOV_RATIO = 0.38;
-const COLS = 52;
-const ROWS = 38;
-const STEP_Z = 26.0;
-const MAX_WZ = (ROWS - 1) * STEP_Z;
+// ============ SYNTHWAVE ============
+const synthwave = {
+  bg: null,
+  zOff: 0,
+  flyX: 0,
+  vx: 0,
+  speed: 2.4,
+  hueT: 0,
+  pal: [],
 
-// Палитра (256 цветов)
-const pal = [];
-for (let i = 0; i < 256; i++) {
-  const a = i * Math.PI * 2 / 256;
-  pal.push({
-    r: Math.floor(127.5 * (1 + Math.sin(a))),
-    g: Math.floor(127.5 * (1 + Math.sin(a + 2.094))),
-    b: Math.floor(127.5 * (1 + Math.sin(a + 4.188)))
-  });
-}
-
-// Состояние
-let zOff = 0.0;
-let flyX = 0.0;
-let vx = 0.0;
-let speed = 2.4;
-let hueT = 0.0;
-let autoSpeed = true; // Автодвижение
-
-// Управление
-const keys = {};
-window.addEventListener('keydown', e => {
-  keys[e.key] = true;
-  if (e.key === 'ArrowUp' || e.key === 'ArrowDown') autoSpeed = false;
-});
-window.addEventListener('keyup', e => { keys[e.key] = false; });
-
-// Фон (солнце рисуется один раз в offscreen canvas)
-let bgCanvas = null;
-function buildBg() {
-  bgCanvas = document.createElement('canvas');
-  bgCanvas.width = W;
-  bgCanvas.height = H;
-  const bctx = bgCanvas.getContext('2d');
-  bctx.fillStyle = '#03000a';
-  bctx.fillRect(0, 0, W, H);
-
-  const sunR = Math.floor(H * SUN_R_RATIO);
-  const sunY = Math.floor(H * SUN_Y_RATIO);
-  const sunX = W / 2;
-
-  // Солнце
-  bctx.fillStyle = '#ff007f';
-  bctx.beginPath();
-  bctx.arc(sunX, sunY, sunR, 0, Math.PI * 2);
-  bctx.fill();
-
-  // Бирюзовый контур
-  bctx.strokeStyle = '#00ffff';
-  bctx.lineWidth = 3;
-  bctx.beginPath();
-  bctx.arc(sunX, sunY, sunR, 0, Math.PI * 2);
-  bctx.stroke();
-
-  // Полосы на солнце
-  bctx.fillStyle = '#03000a';
-  const startY = sunY - sunR * 0.2;
-  const endY = sunY + sunR + 10;
-  const stepY = Math.floor(sunR * 0.14);
-  const barH = Math.floor(sunR * 0.05);
-  for (let sy = startY; sy < endY; sy += stepY) {
-    bctx.fillRect(sunX - sunR - 5, sy, sunR * 2 + 10, barH);
-  }
-}
-window.addEventListener('resize', () => { resize(); buildBg(); });
-buildBg();
-
-// Главный цикл
-function loop() {
-  // Обновление состояния
-  if (keys['ArrowLeft']) vx -= 0.015;
-  if (keys['ArrowRight']) vx += 0.015;
-  if (keys['ArrowUp']) speed = Math.min(8.0, speed + 0.06);
-  if (keys['ArrowDown']) speed = Math.max(0.0, speed - 0.06);
-
-  // Авто-движение: если скорость упала или клавиши не трогали, подталкиваем
-  if (autoSpeed) {
-    speed += (3.0 - speed) * 0.02;
-    // Лёгкое покачивание в стороны для живости
-    vx += Math.sin(performance.now() * 0.0003) * 0.002;
-  }
-
-  vx *= 0.92;
-  flyX += vx;
-  zOff += speed;
-  hueT -= 0.8 + speed * 0.35;
-
-  // Рендер
-  ctx.drawImage(bgCanvas, 0, 0);
-
-  const horY = H * HOR_Y_RATIO;
-  const fov = W * FOV_RATIO;
-
-  const grid = [];
-  const wzs = [];
-  const gzs = [];
-  const baseGz = Math.floor(zOff / STEP_Z);
-  const remZ = zOff % STEP_Z;
-
-  // Расчёт точек сетки
-  for (let rz = 0; rz < ROWS; rz++) {
-    let wz = (ROWS - 1 - rz) * STEP_Z + (STEP_Z - remZ);
-    if (wz < 12.0) wz = 12.0;
-    wzs.push(wz);
-    const scale = fov / wz;
-
-    const rowPts = [];
-    const gz = (ROWS - 1 - rz) + baseGz;
-    gzs.push(gz);
-    const gSin = gz * 0.14;
-    const gCos = gz * 0.29;
-    const gHi = gz * 0.61;
-
-    for (let cx = 0; cx < COLS; cx++) {
-      const dx = cx - COLS * 0.5;
-      const gx = cx + flyX;
-
-      let hVal = (
-        Math.sin(gx * 0.18 + gSin) * 68.0 +
-        Math.cos(gx * 0.37 - gCos) * 35.0 +
-        Math.sin(gx * 0.73 + gHi) * 16.0
-      );
-
-      if (dx > -5.5 && dx < 5.5) hVal *= 0.22;
-
-      const wy = 125.0 - hVal - dx * vx * 14.0;
-      rowPts.push({
-        x: W * 0.5 + dx * 38.0 * scale,
-        y: horY + wy * scale
+  _initPal() {
+    this.pal = [];
+    for (let i = 0; i < 256; i++) {
+      const a = i * Math.PI * 2 / 256;
+      this.pal.push({
+        r: Math.floor(127.5 * (1 + Math.sin(a))),
+        g: Math.floor(127.5 * (1 + Math.sin(a + 2.094))),
+        b: Math.floor(127.5 * (1 + Math.sin(a + 4.188)))
       });
     }
-    grid.push(rowPts);
-  }
+  },
 
-  // Рисование полигонов
-  for (let rz = 0; rz < ROWS - 1; rz++) {
-    const rCur = grid[rz];
-    const rNxt = grid[rz + 1];
+  _buildBg() {
+    this.bg = document.createElement('canvas');
+    this.bg.width = W;
+    this.bg.height = H;
+    const b = this.bg.getContext('2d');
 
-    let fade = Math.max(0.0, Math.min(1.0, 1.0 - (wzs[rz] / MAX_WZ)));
-    fade = Math.pow(fade, 1.4);
-    const idx = Math.floor(hueT - gzs[rz] * 8) & 255;
-    const p = pal[idx];
-    const col = `rgb(${Math.floor(p.r * fade)}, ${Math.floor(p.g * fade)}, ${Math.floor(p.b * fade)})`;
-    const lw = fade > 0.35 ? 2 : 1;
+    b.fillStyle = '#03000a';
+    b.fillRect(0, 0, W, H);
 
-    for (let cx = 0; cx < COLS - 1; cx++) {
-      const p1 = rCur[cx];
-      const p2 = rCur[cx + 1];
-      if ((p1.x < -120 && p2.x < -120) || (p1.x > W + 120 && p2.x > W + 120)) continue;
+    const sunR = Math.floor(H * 0.15);
+    const sunY = Math.floor(H * 0.24);
+    const sunX = W / 2;
 
-      const p3 = rNxt[cx + 1];
-      const p4 = rNxt[cx];
+    // Солнце с вертикальным градиентом
+    const sunGrad = b.createLinearGradient(sunX, sunY - sunR, sunX, sunY + sunR);
+    sunGrad.addColorStop(0, '#ffe04a');
+    sunGrad.addColorStop(0.35, '#ff5ec4');
+    sunGrad.addColorStop(1, '#ff007f');
+    b.fillStyle = sunGrad;
+    b.beginPath();
+    b.arc(sunX, sunY, sunR, 0, Math.PI * 2);
+    b.fill();
 
-      // Заливка ячейки
-      ctx.fillStyle = '#05010e';
-      ctx.beginPath();
-      ctx.moveTo(p1.x, p1.y);
-      ctx.lineTo(p2.x, p2.y);
-      ctx.lineTo(p3.x, p3.y);
-      ctx.lineTo(p4.x, p4.y);
-      ctx.closePath();
-      ctx.fill();
+    // Бирюзовый контур
+    b.strokeStyle = '#00ffff';
+    b.lineWidth = 3;
+    b.beginPath();
+    b.arc(sunX, sunY, sunR, 0, Math.PI * 2);
+    b.stroke();
 
-      // Линии (горизонталь и вертикаль)
-      if (fade > 0.03) {
-        ctx.strokeStyle = col;
-        ctx.lineWidth = lw;
+    // Полосы
+    b.fillStyle = '#03000a';
+    const startY = sunY - sunR * 0.15;
+    const endY = sunY + sunR + 10;
+    const stepY = Math.floor(sunR * 0.13);
+    const barH = Math.floor(sunR * 0.045);
+    for (let sy = startY; sy < endY; sy += stepY) {
+      b.fillRect(sunX - sunR - 5, sy, sunR * 2 + 10, barH);
+    }
+
+    // Звёзды над горизонтом
+    for (let i = 0; i < 120; i++) {
+      const sx = Math.random() * W;
+      const sy = Math.random() * H * 0.4;
+      const a = 0.2 + Math.random() * 0.6;
+      b.fillStyle = `rgba(255,255,255,${a})`;
+      b.fillRect(sx, sy, 1.2, 1.2);
+    }
+  },
+
+  init() {
+    if (!this.pal.length) this._initPal();
+    this.zOff = 0;
+    this.flyX = 0;
+    this.vx = 0;
+    this.speed = 2.4;
+    this.hueT = 0;
+    this._buildBg();
+  },
+
+  draw(t) {
+    const dt = 1 / 60;
+
+    // Авто-движение
+    this.speed += (3.0 - this.speed) * 0.02;
+    this.vx += Math.sin(performance.now() * 0.0003) * 0.002;
+
+    this.vx *= 0.92;
+    this.flyX += this.vx;
+    this.zOff += this.speed;
+    this.hueT -= 0.8 + this.speed * 0.35;
+
+    ctx.drawImage(this.bg, 0, 0);
+
+    const horY = H * 0.34;
+    const fov = W * 0.38;
+    const COLS = 52;
+    const ROWS = 38;
+    const STEP_Z = 26.0;
+    const MAX_WZ = (ROWS - 1) * STEP_Z;
+
+    const grid = [];
+    const wzs = [];
+    const gzs = [];
+    const baseGz = Math.floor(this.zOff / STEP_Z);
+    const remZ = this.zOff % STEP_Z;
+
+    for (let rz = 0; rz < ROWS; rz++) {
+      let wz = (ROWS - 1 - rz) * STEP_Z + (STEP_Z - remZ);
+      if (wz < 12.0) wz = 12.0;
+      wzs.push(wz);
+      const scale = fov / wz;
+      const rowPts = [];
+      const gz = (ROWS - 1 - rz) + baseGz;
+      gzs.push(gz);
+      const gSin = gz * 0.14;
+      const gCos = gz * 0.29;
+      const gHi = gz * 0.61;
+
+      for (let cx = 0; cx < COLS; cx++) {
+        const dx = cx - COLS * 0.5;
+        const gx = cx + this.flyX;
+
+        let hVal = (
+          Math.sin(gx * 0.18 + gSin) * 68.0 +
+          Math.cos(gx * 0.37 - gCos) * 35.0 +
+          Math.sin(gx * 0.73 + gHi) * 16.0
+        );
+        if (dx > -5.5 && dx < 5.5) hVal *= 0.22;
+
+        const wy = 125.0 - hVal - dx * this.vx * 14.0;
+        rowPts.push({
+          x: W * 0.5 + dx * 38.0 * scale,
+          y: horY + wy * scale
+        });
+      }
+      grid.push(rowPts);
+    }
+
+    for (let rz = 0; rz < ROWS - 1; rz++) {
+      const rCur = grid[rz];
+      const rNxt = grid[rz + 1];
+
+      let fade = Math.max(0, Math.min(1, 1 - wzs[rz] / MAX_WZ));
+      fade = Math.pow(fade, 1.4);
+      const idx = Math.floor(this.hueT - gzs[rz] * 8) & 255;
+      const p = this.pal[idx];
+      const col = `rgb(${Math.floor(p.r * fade)}, ${Math.floor(p.g * fade)}, ${Math.floor(p.b * fade)})`;
+      const lw = fade > 0.35 ? 2 : 1;
+
+      for (let cx = 0; cx < COLS - 1; cx++) {
+        const p1 = rCur[cx];
+        const p2 = rCur[cx + 1];
+        if ((p1.x < -120 && p2.x < -120) || (p1.x > W + 120 && p2.x > W + 120)) continue;
+
+        const p3 = rNxt[cx + 1];
+        const p4 = rNxt[cx];
+
+        ctx.fillStyle = '#05010e';
         ctx.beginPath();
         ctx.moveTo(p1.x, p1.y);
         ctx.lineTo(p2.x, p2.y);
-        ctx.stroke();
-
-        ctx.beginPath();
-        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(p3.x, p3.y);
         ctx.lineTo(p4.x, p4.y);
-        ctx.stroke();
+        ctx.closePath();
+        ctx.fill();
+
+        if (fade > 0.03) {
+          ctx.strokeStyle = col;
+          ctx.lineWidth = lw;
+          ctx.beginPath();
+          ctx.moveTo(p1.x, p1.y);
+          ctx.lineTo(p2.x, p2.y);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(p1.x, p1.y);
+          ctx.lineTo(p4.x, p4.y);
+          ctx.stroke();
+        }
       }
     }
   }
+};
 
-  requestAnimationFrame(loop);
+// ============ AURORA ============
+const aurora = {
+  waves: [],
+  stars: [],
+
+  init() {
+    this.waves = [];
+    const palettes = [
+      ['rgba(0, 255, 200, 0.55)', 'rgba(0, 80, 200, 0.0)'],
+      ['rgba(120, 80, 255, 0.45)', 'rgba(40, 0, 120, 0.0)'],
+      ['rgba(255, 80, 200, 0.35)', 'rgba(120, 0, 80, 0.0)'],
+      ['rgba(80, 255, 180, 0.5)', 'rgba(0, 100, 60, 0.0)'],
+      ['rgba(200, 120, 255, 0.35)', 'rgba(60, 0, 100, 0.0)'],
+      ['rgba(100, 220, 255, 0.4)', 'rgba(0, 60, 120, 0.0)']
+    ];
+    for (let i = 0; i < 6; i++) {
+      this.waves.push({
+        color: palettes[i][0],
+        fade: palettes[i][1],
+        yBase: H * (0.35 + i * 0.08),
+        height: H * (0.25 + Math.random() * 0.2),
+        amp: 40 + Math.random() * 60,
+        freq: 0.003 + Math.random() * 0.003,
+        speed: 0.00015 + Math.random() * 0.0003,
+        phase: Math.random() * Math.PI * 2,
+        skew: (Math.random() - 0.5) * 0.6
+      });
+    }
+
+    this.stars = [];
+    for (let i = 0; i < 180; i++) {
+      this.stars.push({
+        x: Math.random() * W,
+        y: Math.random() * H * 0.65,
+        r: 0.4 + Math.random() * 1.2,
+        phase: Math.random() * Math.PI * 2,
+        speed: 0.001 + Math.random() * 0.002
+      });
+    }
+  },
+
+  draw(t) {
+    // Фон
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#02030f');
+    bg.addColorStop(0.5, '#04061a');
+    bg.addColorStop(1, '#080820');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Звёзды
+    for (const s of this.stars) {
+      const tw = 0.5 + 0.5 * Math.sin(t * s.speed + s.phase);
+      ctx.globalAlpha = 0.3 + tw * 0.5;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(s.x, s.y, s.r, s.r);
+    }
+    ctx.globalAlpha = 1;
+
+    // Аврора — слои с блюром и режимом lighter
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.filter = 'blur(40px)';
+
+    for (const w of this.waves) {
+      const topY = w.yBase - w.height;
+      const grad = ctx.createLinearGradient(0, topY, 0, w.yBase);
+      grad.addColorStop(0, w.fade);
+      grad.addColorStop(1, w.color);
+      ctx.fillStyle = grad;
+
+      ctx.beginPath();
+      // нижняя кромка (волнистая)
+      for (let x = -100; x <= W + 100; x += 12) {
+        const y = w.yBase + Math.sin(x * w.freq + t * w.speed + w.phase) * w.amp
+                  + Math.sin(x * w.freq * 2.3 + t * w.speed * 1.7) * w.amp * 0.3;
+        if (x === -100) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      // верхняя кромка (волнистая, смещённая)
+      for (let x = W + 100; x >= -100; x -= 12) {
+        const y = topY + Math.sin(x * w.freq + t * w.speed + w.phase + w.skew) * w.amp * 0.7;
+        ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Виньетка
+    const vig = ctx.createRadialGradient(W/2, H/2, Math.min(W,H) * 0.3, W/2, H/2, Math.max(W,H) * 0.8);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(0,0,0,0.5)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, W, H);
+  }
+};
+
+// ============ PARTICLES ============
+const particles = {
+  list: [],
+  FOV: 500,
+  SPEED: 2.5,
+  MAX_Z: 1200,
+
+  init() {
+    this.list = [];
+    const count = 500;
+    for (let i = 0; i < count; i++) {
+      this.list.push(this._spawn(true));
+    }
+  },
+
+  _spawn(initial) {
+    return {
+      x: (Math.random() - 0.5) * 2200,
+      y: (Math.random() - 0.5) * 2200,
+      z: initial ? 10 + Math.random() * this.MAX_Z : this.MAX_Z,
+      r: 0.4 + Math.random() * 1.8,
+      color: Math.random() < 0.15 ? '#ffd6a8' : (Math.random() < 0.4 ? '#a8c8ff' : '#ffffff')
+    };
+  },
+
+  draw(t) {
+    // Фон
+    const bg = ctx.createRadialGradient(W/2, H/2, 0, W/2, H/2, Math.max(W, H) * 0.9);
+    bg.addColorStop(0, '#0a0a1f');
+    bg.addColorStop(0.5, '#050510');
+    bg.addColorStop(1, '#000000');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Туманность
+    const neb = ctx.createRadialGradient(W * 0.3, H * 0.4, 0, W * 0.3, H * 0.4, Math.max(W,H) * 0.5);
+    neb.addColorStop(0, 'rgba(60, 40, 120, 0.08)');
+    neb.addColorStop(1, 'rgba(60, 40, 120, 0)');
+    ctx.fillStyle = neb;
+    ctx.fillRect(0, 0, W, H);
+
+    const FOV = this.FOV;
+    const cx = W / 2, cy = H / 2;
+
+    for (const p of this.list) {
+      p.z -= this.SPEED;
+
+      if (p.z < 5) {
+        Object.assign(p, this._spawn(false));
+        continue;
+      }
+
+      const scale = FOV / p.z;
+      const sx = cx + p.x * scale;
+      const sy = cy + p.y * scale;
+
+      if (sx < -50 || sx > W + 50 || sy < -50 || sy > H + 50) continue;
+
+      // Размер зависит от глубины, но с ограничением
+      const size = Math.min(p.r * scale, 25);
+
+      // Прозрачность: появляется вдалеке, ярче в середине, гаснет у камеры
+      let alpha;
+      if (p.z > this.MAX_Z * 0.8) {
+        alpha = (this.MAX_Z - p.z) / (this.MAX_Z * 0.2);
+      } else if (p.z < 60) {
+        alpha = p.z / 60;
+      } else {
+        alpha = 1;
+      }
+      alpha = Math.max(0, Math.min(1, alpha));
+
+      // Свечение для крупных
+      if (size > 2) {
+        const glow = ctx.createRadialGradient(sx, sy, 0, sx, sy, size * 4);
+        glow.addColorStop(0, p.color);
+        glow.addColorStop(0.3, this._alphaColor(p.color, 0.3));
+        glow.addColorStop(1, this._alphaColor(p.color, 0));
+        ctx.globalAlpha = alpha * 0.35;
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(sx, sy, size * 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Ядро частицы
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(sx, sy, size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  },
+
+  _alphaColor(hex, a) {
+    const r = parseInt(hex.slice(1, 3), 16);
+    const g = parseInt(hex.slice(3, 5), 16);
+    const b = parseInt(hex.slice(5, 7), 16);
+    return `rgba(${r},${g},${b},${a})`;
+  }
+};
+
+// ============ REGISTRY ============
+const styles = {
+  synthwave: synthwave,
+  aurora: aurora,
+  particles: particles
+};
+let currentStyle = 'synthwave';
+
+// ============ UI ============
+const ui = document.getElementById('ui');
+const styleButtons = document.querySelectorAll('[data-style]');
+
+styleButtons.forEach(btn => {
+  btn.addEventListener('click', () => {
+    const name = btn.dataset.style;
+    if (name === currentStyle) return;
+    styleButtons.forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentStyle = name;
+    styles[name].init();
+  });
+});
+
+document.getElementById('save').addEventListener('click', () => {
+  canvas.toBlob(blob => {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `wallpaper-${currentStyle}-${Date.now()}.png`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }, 'image/png');
+});
+
+// Автоскрытие панели
+let idleTimer;
+function resetIdle() {
+  ui.classList.remove('idle');
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => ui.classList.add('idle'), 3000);
+}
+['mousemove', 'touchstart', 'click', 'keydown'].forEach(ev =>
+  window.addEventListener(ev, resetIdle)
+);
+resetIdle();
+
+// ============ LOOP ============
+let rafId = null;
+
+function loop(t) {
+  styles[currentStyle].draw(t);
+  rafId = requestAnimationFrame(loop);
 }
 
-requestAnimationFrame(loop);
+// Инициализация
+resize(); // вызовет init текущего стиля
+styles[currentStyle].init();
+rafId = requestAnimationFrame(loop);
+
+// Пауза при уходе со вкладки (экономия CPU/батареи)
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    cancelAnimationFrame(rafId);
+    rafId = null;
+  } else if (!rafId) {
+    rafId = requestAnimationFrame(loop);
+  }
+});
 </script>
 </body>
 </html>
