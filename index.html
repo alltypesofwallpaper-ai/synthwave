@@ -10,7 +10,7 @@
   * { margin: 0; padding: 0; box-sizing: border-box; }
   
   html, body {
-    width: 100%; height: 100dvh; /* Исправлено для мобилок */
+    width: 100%; height: 100dvh;
     overflow: hidden;
     background: #000;
     font-family: 'Inter', -apple-system, sans-serif;
@@ -69,6 +69,25 @@
     font-family: inherit;
   }
   .btn-login:hover { background: rgba(255,255,255,0.2); }
+  .btn-login.hidden { display: none; }
+
+  /* Аватарка в шапке */
+  .user-avatar {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #00ffff, #ff007f);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 14px;
+    color: #000;
+    cursor: pointer;
+    display: none; /* Показываем только если залогинен */
+    transition: transform 0.2s;
+  }
+  .user-avatar:hover { transform: scale(1.05); }
+  .user-avatar.active { display: flex; }
 
   /* --- ГЛАВНЫЙ ЭКРАН --- */
   main {
@@ -88,12 +107,7 @@
   }
 
   main * { pointer-events: auto; }
-
-  main.hidden {
-    opacity: 0;
-    transform: translate(-50%, -45%);
-    pointer-events: none;
-  }
+  main.hidden { opacity: 0; transform: translate(-50%, -45%); pointer-events: none; }
 
   h1 {
     font-size: clamp(48px, 7vw, 88px);
@@ -211,7 +225,7 @@
   }
 
   /* ==========================================
-     МОДАЛЬНЫЕ ОКНА (МЕНЮ)
+     МОДАЛЬНЫЕ ОКНА
      ========================================== */
   .modal-overlay {
     position: fixed;
@@ -224,10 +238,7 @@
     pointer-events: none;
     transition: opacity 0.3s ease;
   }
-  .modal-overlay.active {
-    opacity: 1;
-    pointer-events: auto;
-  }
+  .modal-overlay.active { opacity: 1; pointer-events: auto; }
 
   .modal {
     position: fixed;
@@ -248,11 +259,7 @@
     box-shadow: 0 20px 60px rgba(0,0,0,0.8);
   }
   
-  .modal.active {
-    transform: translate(-50%, -50%) scale(1);
-    opacity: 1;
-    pointer-events: auto;
-  }
+  .modal.active { transform: translate(-50%, -50%) scale(1); opacity: 1; pointer-events: auto; }
 
   .modal-header {
     display: flex;
@@ -261,11 +268,7 @@
     margin-bottom: 32px;
   }
 
-  .modal-header h2 {
-    font-size: 32px;
-    font-weight: 800;
-    letter-spacing: -0.02em;
-  }
+  .modal-header h2 { font-size: 32px; font-weight: 800; letter-spacing: -0.02em; }
 
   .btn-close {
     background: rgba(255,255,255,0.1);
@@ -282,6 +285,54 @@
   }
   .btn-close:hover { background: rgba(255,255,255,0.2); }
 
+  /* --- ФОРМА АВТОРИЗАЦИИ --- */
+  .auth-form { display: flex; flex-direction: column; gap: 16px; max-width: 400px; margin: 0 auto; }
+  .auth-form input {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    padding: 16px 20px;
+    border-radius: 12px;
+    color: #fff;
+    font-size: 16px;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .auth-form input:focus { border-color: rgba(255,255,255,0.4); }
+  .btn-primary {
+    background: #fff; color: #000; border: none;
+    padding: 16px; border-radius: 12px;
+    font-size: 16px; font-weight: 600;
+    cursor: pointer; transition: transform 0.2s;
+    font-family: inherit;
+  }
+  .btn-primary:hover { transform: scale(1.02); }
+  .btn-primary:active { transform: scale(0.98); }
+  .btn-text {
+    background: transparent; border: none; color: rgba(255,255,255,0.5);
+    font-size: 14px; cursor: pointer; text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .btn-text:hover { color: #fff; }
+
+  /* --- ПРОФИЛЬ --- */
+  .profile-header { display: flex; align-items: center; gap: 24px; margin-bottom: 40px; }
+  .profile-avatar {
+    width: 80px; height: 80px; border-radius: 50%;
+    background: linear-gradient(135deg, #00ffff, #ff007f);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 32px; font-weight: 800; color: #000;
+  }
+  .profile-info h3 { font-size: 24px; font-weight: 700; margin-bottom: 4px; }
+  .profile-info p { font-size: 14px; color: rgba(255,255,255,0.5); }
+  .btn-logout {
+    margin-top: 24px; background: rgba(255, 60, 60, 0.15); color: #ff6b6b;
+    border: 1px solid rgba(255, 60, 60, 0.3); padding: 12px 24px;
+    border-radius: 100px; cursor: pointer; font-weight: 600;
+    transition: background 0.2s;
+  }
+  .btn-logout:hover { background: rgba(255, 60, 60, 0.25); }
+
   /* --- GALLERY --- */
   .gallery-grid {
     display: grid;
@@ -289,102 +340,53 @@
     gap: 16px;
   }
   .gallery-item {
-    aspect-ratio: 9/16;
-    border-radius: 16px;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    padding: 16px;
-    font-size: 14px;
-    font-weight: 600;
-    position: relative;
-    overflow: hidden;
-    cursor: pointer;
-    border: 1px solid rgba(255,255,255,0.05);
-    transition: transform 0.2s;
+    aspect-ratio: 9/16; border-radius: 16px;
+    display: flex; flex-direction: column; justify-content: flex-end;
+    padding: 16px; font-size: 14px; font-weight: 600;
+    position: relative; overflow: hidden; cursor: pointer;
+    border: 1px solid rgba(255,255,255,0.05); transition: transform 0.2s;
   }
   .gallery-item:hover { transform: scale(1.03); }
   .gallery-item::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(to top, rgba(0,0,0,0.8), transparent);
-    z-index: 1;
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(to top, rgba(0,0,0,0.8), transparent); z-index: 1;
   }
   .gallery-item span { z-index: 2; color: #fff; }
-  
   .gallery-item.synth { background: linear-gradient(135deg, #ff007f, #03000a 70%); }
   .gallery-item.aurora { background: linear-gradient(135deg, #00ffcc, #04061a 70%); }
   .gallery-item.particle { background: linear-gradient(135deg, #a8c8ff, #050510 70%); }
 
   /* --- PRICING --- */
   .pricing-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-    gap: 20px;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px;
   }
   .price-card {
-    background: rgba(255,255,255,0.03);
-    border: 1px solid rgba(255,255,255,0.1);
-    border-radius: 20px;
-    padding: 32px;
-    display: flex;
-    flex-direction: column;
+    background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 20px; padding: 32px; display: flex; flex-direction: column;
     transition: border-color 0.2s;
   }
   .price-card:hover { border-color: rgba(255,255,255,0.3); }
-  .price-card.popular {
-    background: rgba(255,255,255,0.07);
-    border-color: rgba(255,255,255,0.3);
-    position: relative;
-  }
+  .price-card.popular { background: rgba(255,255,255,0.07); border-color: rgba(255,255,255,0.3); position: relative; }
   .price-card.popular::before {
-    content: 'Popular';
-    position: absolute;
-    top: -12px; left: 50%;
-    transform: translateX(-50%);
-    background: #fff; color: #000;
-    padding: 4px 12px; border-radius: 20px;
-    font-size: 12px; font-weight: 700;
+    content: 'Popular'; position: absolute; top: -12px; left: 50%; transform: translateX(-50%);
+    background: #fff; color: #000; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 700;
   }
   .price-title { font-size: 18px; font-weight: 600; margin-bottom: 8px; }
   .price-val { font-size: 48px; font-weight: 800; margin-bottom: 24px; letter-spacing: -0.03em; }
   .price-val span { font-size: 16px; font-weight: 400; color: rgba(255,255,255,0.5); }
-  .price-features {
-    list-style: none;
-    margin-bottom: 32px;
-    flex: 1;
-  }
-  .price-features li {
-    font-size: 14px;
-    color: rgba(255,255,255,0.7);
-    margin-bottom: 12px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
+  .price-features { list-style: none; margin-bottom: 32px; flex: 1; }
+  .price-features li { font-size: 14px; color: rgba(255,255,255,0.7); margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
   .price-features li::before { content: '✓'; color: #00ffcc; }
   .btn-select {
-    background: rgba(255,255,255,0.1);
-    color: #fff;
-    border: none;
-    padding: 14px;
-    border-radius: 100px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background 0.2s;
+    background: rgba(255,255,255,0.1); color: #fff; border: none;
+    padding: 14px; border-radius: 100px; font-weight: 600; cursor: pointer; transition: background 0.2s;
   }
   .btn-select:hover { background: rgba(255,255,255,0.2); }
   .popular .btn-select { background: #fff; color: #000; }
   .popular .btn-select:hover { background: #e0e0e0; }
 
   /* --- ABOUT --- */
-  .about-text {
-    font-size: 16px;
-    line-height: 1.6;
-    color: rgba(255,255,255,0.7);
-    max-width: 600px;
-  }
+  .about-text { font-size: 16px; line-height: 1.6; color: rgba(255,255,255,0.7); max-width: 600px; }
   .about-text p { margin-bottom: 16px; }
 
   @media (max-width: 768px) {
@@ -408,7 +410,8 @@
     <a onclick="openModal('pricing')">Pricing</a>
     <a onclick="openModal('about')">About</a>
   </div>
-  <button class="btn-login">Sign In</button>
+  <button class="btn-login" id="navBtnLogin">Sign In</button>
+  <div class="user-avatar" id="navAvatar" onclick="openModal('profile')">U</div>
 </nav>
 
 <main id="hero">
@@ -431,6 +434,41 @@
 
 <!-- МОДАЛКИ -->
 <div class="modal-overlay" id="overlay" onclick="closeModal()"></div>
+
+<!-- Авторизация -->
+<div class="modal" id="modal-auth">
+  <div class="modal-header">
+    <h2>Welcome</h2>
+    <button class="btn-close" onclick="closeModal()">×</button>
+  </div>
+  <div class="auth-form">
+    <input type="email" id="authEmail" placeholder="Email address">
+    <input type="password" id="authPass" placeholder="Password">
+    <button class="btn-primary" onclick="handleLogin()">Sign In</button>
+    <button class="btn-text" onclick="alert('Регистрация пока недоступна в демо-режиме. Просто введи любые данные.')">Don't have an account? Sign up</button>
+  </div>
+</div>
+
+<!-- Профиль -->
+<div class="modal" id="modal-profile">
+  <div class="modal-header">
+    <h2>Profile</h2>
+    <button class="btn-close" onclick="closeModal()">×</button>
+  </div>
+  <div class="profile-header">
+    <div class="profile-avatar" id="profAvatar">U</div>
+    <div class="profile-info">
+      <h3 id="profName">User</h3>
+      <p id="profEmail">user@example.com</p>
+    </div>
+  </div>
+  <div style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 16px; padding: 24px;">
+    <h4 style="margin-bottom: 8px; font-size: 16px;">Your Stats</h4>
+    <p style="color: rgba(255,255,255,0.5); font-size: 14px;">Generations: 0</p>
+    <p style="color: rgba(255,255,255,0.5); font-size: 14px;">Favorites: 0</p>
+  </div>
+  <button class="btn-logout" onclick="handleLogout()">Sign Out</button>
+</div>
 
 <!-- Gallery -->
 <div class="modal" id="modal-gallery">
@@ -504,28 +542,81 @@
 
 <script>
 // ==========================================
+// ЛОГИКА АВТОРИЗАЦИИ (ДЕМО)
+// ==========================================
+const navBtnLogin = document.getElementById('navBtnLogin');
+const navAvatar = document.getElementById('navAvatar');
+let currentUser = null;
+
+// Проверяем, есть ли сохраненная сессия
+function checkAuth() {
+  const saved = localStorage.getItem('flux_user');
+  if (saved) {
+    currentUser = JSON.parse(saved);
+    updateUI();
+  }
+}
+
+function updateUI() {
+  if (currentUser) {
+    navBtnLogin.classList.add('hidden');
+    navAvatar.classList.add('active');
+    navAvatar.textContent = currentUser.name.charAt(0).toUpperCase();
+    
+    document.getElementById('profName').textContent = currentUser.name;
+    document.getElementById('profEmail').textContent = currentUser.email;
+    document.getElementById('profAvatar').textContent = currentUser.name.charAt(0).toUpperCase();
+  } else {
+    navBtnLogin.classList.remove('hidden');
+    navAvatar.classList.remove('active');
+  }
+}
+
+navBtnLogin.addEventListener('click', () => openModal('auth'));
+
+function handleLogin() {
+  const email = document.getElementById('authEmail').value;
+  const pass = document.getElementById('authPass').value;
+  
+  if (!email || !pass) {
+    alert("Please fill in email and password");
+    return;
+  }
+  
+  // Создаем имя из почты (до @)
+  const name = email.split('@')[0];
+  
+  currentUser = { name, email };
+  localStorage.setItem('flux_user', JSON.stringify(currentUser));
+  updateUI();
+  closeModal();
+}
+
+function handleLogout() {
+  currentUser = null;
+  localStorage.removeItem('flux_user');
+  updateUI();
+  closeModal();
+}
+
+// ==========================================
 // ЛОГИКА МОДАЛЬНЫХ ОКОН
 // ==========================================
 const hero = document.getElementById('hero');
 const overlay = document.getElementById('overlay');
 
 function openModal(id) {
-  // Прячем главный экран
   hero.classList.add('hidden');
-  // Показываем оверлей и нужное окно
   overlay.classList.add('active');
   document.getElementById('modal-' + id).classList.add('active');
 }
 
 function closeModal() {
-  // Возвращаем главный экран
   hero.classList.remove('hidden');
-  // Прячем оверлей и все окна
   overlay.classList.remove('active');
   document.querySelectorAll('.modal').forEach(m => m.classList.remove('active'));
 }
 
-// Закрытие по кнопке Esc
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') closeModal();
 });
@@ -701,9 +792,12 @@ function loop(t) {
   styles[currentStyle].draw(t);
   rafId = requestAnimationFrame(loop);
 }
+
+// Инициализация при старте
 resize();
 styles[currentStyle].init();
 rafId = requestAnimationFrame(loop);
+checkAuth(); // Проверяем, залогинен ли кто-то
 
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { cancelAnimationFrame(rafId); rafId = null; }
