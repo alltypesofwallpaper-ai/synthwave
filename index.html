@@ -481,29 +481,50 @@
 </div>
 
 <!-- МОДАЛКА: АВТОРИЗАЦИЯ -->
-<div class="modal" id="modal-auth">
-  <div class="modal-header">
-    <h2>Welcome</h2>
-    <button class="btn-close" onclick="closeAllModals()">×</button>
-  </div>
-  
-  <div class="auth-step active" id="step-email">
-    <button class="btn-google" onclick="alert('В реальной версии здесь будет Google OAuth. В демо используйте почту.')">Continue with Google</button>
-    <div class="divider"><span>or</span></div>
-    <input type="email" class="auth-input" id="authEmail" placeholder="Enter your email" style="text-align: left; letter-spacing: normal;">
-    <button class="btn-primary" onclick="sendCode()">Send Code</button>
-  </div>
+  <div class="modal" id="modal-auth">
+    <div class="modal-header">
+      <h2>Welcome</h2>
+      <button class="btn-close" onclick="closeAllModals()">×</button>
+    </div>
+    
+    <!-- ШАГ 1: Ввод почты -->
+    <div class="auth-step active" id="step-email">
+      <button class="btn-google" onclick="alert('В реальной версии здесь будет Google OAuth. В демо используйте почту.')" style="width: 100%; margin-bottom: 16px; padding: 12px; border-radius: 8px; border: 1px solid #333; background: transparent; color: #fff; cursor: pointer;">Continue with Google</button>
+      
+      <div class="divider" style="display: flex; align-items: center; text-align: center; margin: 16px 0; color: #666;">
+        <span style="flex: 1; border-bottom: 1px solid #333;"></span>
+        <span style="padding: 0 10px; font-size: 12px;">or</span>
+        <span style="flex: 1; border-bottom: 1px solid #333;"></span>
+      </div>
+      
+      <!-- Поле ввода Email (стилизуем под генерацию) -->
+      <input type="email" class="auth-input" id="authEmail" placeholder="Enter your email" 
+             style="width: 100%; background: #262626; border: 1px solid #333; color: #fff; padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; font-size: 14px; outline: none;">
+      
+      <!-- Кнопка (белая, как Generate) -->
+      <button class="btn-primary" onclick="sendCode()" 
+              style="width: 100%; background: #fff; color: #000; font-weight: 600; padding: 12px; border: none; border-radius: 8px; cursor: pointer; transition: opacity 0.2s;">Send Code</button>
+    </div>
 
-  <div class="auth-step" id="step-code">
-    <p style="text-align: center; color: rgba(255,255,255,0.6); font-size: 14px; margin-bottom: 8px;">
-      We sent a code to <b id="displayEmail" style="color:#fff"></b>
-    </p>
-    <input type="text" class="auth-input" id="authCode" placeholder="0000" maxlength="4" autocomplete="off">
-    <button class="btn-primary" onclick="verifyCode()">Verify & Sign In</button>
-    <button class="btn-text" onclick="backToEmail()">Use a different email</button>
+    <!-- ШАГ 2: Ввод кода -->
+    <div class="auth-step" id="step-code" style="display: none;">
+      <p style="text-align: center; color: rgba(255,255,255,0.6); font-size: 14px; margin-bottom: 16px;">
+        We sent a code to <b id="displayEmail" style="color:#fff"></b>
+      </p>
+      
+      <!-- Поле ввода кода -->
+      <input type="text" class="auth-input" id="authCode" placeholder="0000" maxlength="4" autocomplete="off"
+             style="width: 100%; background: #262626; border: 1px solid #333; color: #fff; padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; font-size: 14px; outline: none; text-align: center; letter-spacing: 5px;">
+      
+      <!-- Кнопка Verify -->
+      <button class="btn-primary" onclick="verifyCode()" 
+              style="width: 100%; background: #fff; color: #000; font-weight: 600; padding: 12px; border: none; border-radius: 8px; cursor: pointer; transition: opacity 0.2s;">Verify & Sign In</button>
+      
+      <!-- Кнопка "Назад" (текстовая) -->
+      <button class="btn-text" onclick="backToEmail()" 
+              style="width: 100%; background: transparent; color: #888; border: none; margin-top: 12px; cursor: pointer; font-size: 13px;">Use a different email</button>
+    </div>
   </div>
-</div>
-
 <!-- МОДАЛКА: ПРОФИЛЬ -->
 <div class="modal" id="modal-profile">
   <div class="modal-header">
