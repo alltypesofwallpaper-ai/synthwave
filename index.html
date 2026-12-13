@@ -206,9 +206,6 @@
 
   <div id="gen-step-form" class="generate-form" style="display: none;">
     <textarea class="generate-textarea" id="genPrompt" placeholder="Describe what you want to see..."></textarea>
-        <div id="pixelLiveNotice" style="display: none; font-size: 13px; color: #ffcc00; background: rgba(255, 204, 0, 0.1); padding: 10px; border-radius: 8px; border: 1px solid rgba(255, 204, 0, 0.3); margin-top: 10px;">
-      ⚠️ Demo version: Generates a random abstract tunnel fractal. Text matching is not supported yet.
-    </div>
     
     <div class="selectors-row">
       <div class="dropdown-group">
@@ -248,45 +245,38 @@
 </div>
 
 <!-- МОДАЛКА: АВТОРИЗАЦИЯ -->
-  <div class="modal" id="modal-auth">
-    <div class="modal-header">
-      <h2>Welcome</h2>
-      <button class="btn-close" onclick="closeAllModals()">×</button>
+<div class="modal" id="modal-auth">
+  <div class="modal-header">
+    <h2>Welcome</h2>
+    <button class="btn-close" onclick="closeAllModals()">×</button>
+  </div>
+  
+  <div class="auth-step active" id="step-email">
+    <button class="btn-google" onclick="alert('В реальной версии здесь будет Google OAuth. В демо используйте почту.')" style="width: 100%; margin-bottom: 16px; padding: 12px; border-radius: 8px; border: 1px solid #333; background: transparent; color: #fff; cursor: pointer;">Continue with Google</button>
+    
+    <div class="divider" style="display: flex; align-items: center; text-align: center; margin: 16px 0; color: #666;">
+      <span style="flex: 1; border-bottom: 1px solid #333;"></span>
+      <span style="padding: 0 10px; font-size: 12px;">or</span>
+      <span style="flex: 1; border-bottom: 1px solid #333;"></span>
     </div>
     
-    <!-- ШАГ 1: Ввод почты -->
-    <div class="auth-step active" id="step-email">
-      <button class="btn-google" onclick="alert('В реальной версии здесь будет Google OAuth. В демо используйте почту.')" style="width: 100%; margin-bottom: 16px; padding: 12px; border-radius: 8px; border: 1px solid #333; background: transparent; color: #fff; cursor: pointer;">Continue with Google</button>
-      
-      <div class="divider" style="display: flex; align-items: center; text-align: center; margin: 16px 0; color: #666;">
-        <span style="flex: 1; border-bottom: 1px solid #333;"></span>
-        <span style="padding: 0 10px; font-size: 12px;">or</span>
-        <span style="flex: 1; border-bottom: 1px solid #333;"></span>
-      </div>
-      
-      <input type="email" class="auth-input" id="authEmail" placeholder="Enter your email" 
-             style="width: 100%; background: #262626; border: 1px solid #333; color: #fff; padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; font-size: 14px; outline: none;">
-      
-      <button class="btn-primary" onclick="sendCode()" 
-              style="width: 100%; background: #fff; color: #000; font-weight: 600; padding: 12px; border: none; border-radius: 8px; cursor: pointer; transition: opacity 0.2s;">Send Code</button>
-    </div>
-
-    <!-- ШАГ 2: Ввод кода -->
-    <div class="auth-step" id="step-code">
-      <p style="text-align: center; color: rgba(255,255,255,0.6); font-size: 14px; margin-bottom: 16px;">
-        We sent a code to <b id="displayEmail" style="color:#fff"></b>
-      </p>
-      
-      <input type="text" class="auth-input" id="authCode" placeholder="0000" maxlength="4" autocomplete="off"
-             style="width: 100%; background: #262626; border: 1px solid #333; color: #fff; padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; font-size: 14px; outline: none; text-align: center; letter-spacing: 5px;">
-      
-      <button class="btn-primary" onclick="verifyCode()" 
-              style="width: 100%; background: #fff; color: #000; font-weight: 600; padding: 12px; border: none; border-radius: 8px; cursor: pointer; transition: opacity 0.2s;">Verify & Sign In</button>
-      
-      <button class="btn-text" onclick="backToEmail()" 
-              style="width: 100%; background: transparent; color: #888; border: none; margin-top: 12px; cursor: pointer; font-size: 13px;">Use a different email</button>
-    </div>
+    <input type="email" class="auth-input" id="authEmail" placeholder="Enter your email" style="width: 100%; background: #262626; border: 1px solid #333; color: #fff; padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; font-size: 14px; outline: none;">
+    
+    <button class="btn-primary" onclick="sendCode()" style="width: 100%; background: #fff; color: #000; font-weight: 600; padding: 12px; border: none; border-radius: 8px; cursor: pointer; transition: opacity 0.2s;">Send Code</button>
   </div>
+
+  <div class="auth-step" id="step-code">
+    <p style="text-align: center; color: rgba(255,255,255,0.6); font-size: 14px; margin-bottom: 16px;">
+      We sent a code to <b id="displayEmail" style="color:#fff"></b>
+    </p>
+    
+    <input type="text" class="auth-input" id="authCode" placeholder="0000" maxlength="4" autocomplete="off" style="width: 100%; background: #262626; border: 1px solid #333; color: #fff; padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; font-size: 14px; outline: none; text-align: center; letter-spacing: 5px;">
+    
+    <button class="btn-primary" onclick="verifyCode()" style="width: 100%; background: #fff; color: #000; font-weight: 600; padding: 12px; border: none; border-radius: 8px; cursor: pointer; transition: opacity 0.2s;">Verify & Sign In</button>
+    
+    <button class="btn-text" onclick="backToEmail()" style="width: 100%; background: transparent; color: #888; border: none; margin-top: 12px; cursor: pointer; font-size: 13px;">Use a different email</button>
+  </div>
+</div>
 
 <!-- МОДАЛКА: ПРОФИЛЬ -->
 <div class="modal" id="modal-profile">
@@ -378,7 +368,6 @@
 </div>
 
 <div class="toast" id="toast">Сохранено!</div>
-
 <script>
 // ==========================================
 // ЛОГИКА АВТОРИЗАЦИИ
@@ -501,15 +490,9 @@ function selectOption(id, value, label, extraCost) {
     opt.classList.toggle('selected', opt.dataset.value === value);
   });
   
-    if (id === 'type') {
+  if (id === 'type') {
     currentType = value;
     currentTypeCost = extraCost;
-    
-    // Показываем предупреждение для Pixel Live
-    const notice = document.getElementById('pixelLiveNotice');
-    if (notice) {
-      notice.style.display = value === 'pixel_live' ? 'block' : 'none';
-    }
   } else {
     currentQuality = value;
     currentQualityCost = extraCost;
@@ -545,7 +528,7 @@ function updateCost() {
 }
 
 // ==========================================
-// ГЕНЕРАЦИЯ С ИИ
+// ГЕНЕРАЦИЯ (ИИ + Фракталы)
 // ==========================================
 const WORKER_URL = 'https://damp-shape-ae46.romakhubulov2013.workers.dev';
 
@@ -586,9 +569,10 @@ async function executeGeneration() {
       for (let i = 0; i < prompt.length; i++) {
         hash = prompt.charCodeAt(i) + ((hash << 5) - hash);
       }
-      const cx = -0.7 + (hash % 100) / 200;
-      const cy = 0.27 + (hash % 50) / 200;
+      const cx = -0.7 + (hash % 100) / 300;
+      const cy = 0.27 + (hash % 50) / 300;
 
+      // 1. Генерируем превью для галереи
       const previewCanvas = document.createElement('canvas');
       previewCanvas.width = 160; 
       previewCanvas.height = 284;
@@ -643,12 +627,15 @@ async function executeGeneration() {
       btn.textContent = originalText;
       
       closeAllModals();
+      // 2. Запускаем WebGL на весь экран
+      startFractal(prompt);
       openModal('gallery');
       openGallery();
 
       return;
     }
 
+    // Если выбран статичный или видео (ИИ)
     const model = currentQuality === 'advanced' ? 'cloudflare' : 'pollinations';
     const response = await fetch(`${WORKER_URL}/generate?prompt=${encodeURIComponent(prompt)}&model=${model}`);
     
@@ -757,8 +744,152 @@ function downloadImage(base64Image, prompt) {
   document.body.removeChild(link);
 }
 
+// ==========================================
+// НАСТОЯЩИЙ WEBGL-ГЕНЕРАТОР ФРАКТАЛОВ
+// ==========================================
+let gl = null;
+let fractalProgram = null;
+let fractalAnimId = null;
+
+const vertexShaderSource = `
+  attribute vec2 position;
+  void main() {
+    gl_Position = vec4(position, 0.0, 1.0);
+  }
+`;
+
+const fragmentShaderSource = `
+  precision highp float;
+  uniform vec2 resolution;
+  uniform float time;
+  uniform vec2 c_param;
+  uniform vec3 baseColor;
+
+  void main() {
+    vec2 uv = (gl_FragCoord.xy - 0.5 * resolution.xy) / min(resolution.y, resolution.x);
+    
+    float zoom = 1.5 + sin(time * 0.5) * 0.3;
+    float angle = time * 0.1;
+    mat2 rot = mat2(cos(angle), -sin(angle), sin(angle), cos(angle));
+    uv = rot * uv * zoom;
+    
+    vec2 z = uv;
+    vec2 c = c_param;
+    
+    float iter = 0.0;
+    float maxIter = 80.0;
+    
+    for (float i = 0.0; i < 80.0; i++) {
+      if (dot(z, z) > 4.0) break;
+      z = vec2(z.x * z.x - z.y * z.y, 2.0 * z.x * z.y) + c;
+      iter++;
+    }
+    
+    if (iter == maxIter) {
+      gl_FragColor = vec4(0.02, 0.02, 0.06, 1.0);
+    } else {
+      float hue = iter / maxIter;
+      vec3 rainbow = vec3(sin(hue * 6.28), sin(hue * 6.28 + 2.0), sin(hue * 6.28 + 4.0)) * 0.5 + 0.5;
+      vec3 finalColor = mix(baseColor, rainbow, 0.5);
+      gl_FragColor = vec4(finalColor, 1.0);
+    }
+  }
+`;
+
+function compileShader(gl, type, source) {
+  const shader = gl.createShader(type);
+  gl.shaderSource(shader, source);
+  gl.compileShader(shader);
+  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+    console.error(gl.getShaderInfoLog(shader));
+    return null;
+  }
+  return shader;
+}
+
+function startFractal(prompt) {
+  const canvas = document.getElementById('c');
+  
+  if (!gl) {
+    gl = canvas.getContext('webgl');
+    if (!gl) {
+      alert("WebGL не поддерживается вашим браузером.");
+      return;
+    }
+    
+    const vs = compileShader(gl, gl.VERTEX_SHADER, vertexShaderSource);
+    const fs = compileShader(gl, gl.FRAGMENT_SHADER, fragmentShaderSource);
+    
+    fractalProgram = gl.createProgram();
+    gl.attachShader(fractalProgram, vs);
+    gl.attachShader(fractalProgram, fs);
+    gl.linkProgram(fractalProgram);
+    gl.useProgram(fractalProgram);
+    
+    const buffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    
+    const posLoc = gl.getAttribLocation(fractalProgram, "position");
+    gl.enableVertexAttribArray(posLoc);
+    gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+  }
+
+  let hash = 0;
+  let r = 0, g = 0, b = 0;
+  for (let i = 0; i < prompt.length; i++) {
+    const charCode = prompt.charCodeAt(i);
+    hash = charCode + ((hash << 5) - hash);
+    r += Math.sin(charCode) * 0.1;
+    g += Math.cos(charCode) * 0.1;
+    b += Math.sin(charCode * 2) * 0.1;
+  }
+  
+  const baseColor = [Math.abs(r) % 1, Math.abs(g) % 1, Math.abs(b) % 1];
+  const cx = -0.7 + (hash % 100) / 300;
+  const cy = 0.27 + (hash % 50) / 300;
+
+  const resLoc = gl.getUniformLocation(fractalProgram, "resolution");
+  const timeLoc = gl.getUniformLocation(fractalProgram, "time");
+  const cLoc = gl.getUniformLocation(fractalProgram, "c_param");
+  const colorLoc = gl.getUniformLocation(fractalProgram, "baseColor");
+
+  gl.uniform2f(cLoc, cx, cy);
+  gl.uniform3f(colorLoc, baseColor[0], baseColor[1], baseColor[2]);
+
+  let startTime = performance.now();
+  
+  if (fractalAnimId) cancelAnimationFrame(fractalAnimId);
+  if (typeof rafId !== 'undefined' && rafId) cancelAnimationFrame(rafId);
+
+  function render() {
+    const time = (performance.now() - startTime) * 0.001;
+    
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = window.innerWidth * dpr;
+    const h = window.innerHeight * dpr;
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+      gl.viewport(0, 0, canvas.width, canvas.height);
+    }
+    
+    gl.uniform2f(resLoc, canvas.width, canvas.height);
+    gl.uniform1f(timeLoc, time);
+    
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    
+    fractalAnimId = requestAnimationFrame(render);
+  }
+  
+  render();
+}
+
+// ==========================================
+// СКАЧИВАНИЕ ЖИВОГО ФРАКТАЛА КАК HTML
+// ==========================================
 function downloadLiveFractal(prompt, params) {
-  // Нам нужно заново высчитать параметры для этого промпта
   let hash = 0;
   let r = 0, g = 0, b = 0;
   for (let i = 0; i < prompt.length; i++) {
@@ -778,16 +909,16 @@ function downloadLiveFractal(prompt, params) {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Live Fractal</title>
+  <title>Live Fractal - ${prompt}</title>
   <style>
     body { margin: 0; overflow: hidden; background: #000; }
     canvas { display: block; width: 100vw; height: 100vh; }
   </style>
 </head>
 <body>
-  <canvas id="c"></canvas>
+  <canvas id="fractal-canvas"></canvas>
   <script>
-    const canvas = document.getElementById('c');
+    const canvas = document.getElementById('fractal-canvas');
     const gl = canvas.getContext('webgl');
     
     const vsSource = \`attribute vec2 position; void main() { gl_Position = vec4(position, 0.0, 1.0); }\`;
@@ -860,7 +991,7 @@ function downloadLiveFractal(prompt, params) {
       requestAnimationFrame(render);
     }
     render();
-  </script>
+  <\/script>
 </body>
 </html>
   `;
@@ -869,6 +1000,7 @@ function downloadLiveFractal(prompt, params) {
   const url = URL.createObjectURL(blob);
   window.open(url, '_blank');
 }
+
 // ==========================================
 // МОДАЛЬНЫЕ ОКНА И МЕНЮ
 // ==========================================
@@ -898,7 +1030,7 @@ document.getElementById('closeMenuBtn').addEventListener('click', closeSidebar);
 document.getElementById('sidebarOverlay').addEventListener('click', closeSidebar);
 
 // ==========================================
-// ФОНОВЫЕ ГЕНЕРАТОРЫ
+// ФОНОВЫЕ ГЕНЕРАТОРЫ (Canvas 2D)
 // ==========================================
 const canvas = document.getElementById('c');
 const ctx = canvas.getContext('2d');
@@ -908,10 +1040,14 @@ let currentStyle = 'synthwave';
 function resize() {
   dpr = Math.min(window.devicePixelRatio || 1, 2);
   W = window.innerWidth; H = window.innerHeight;
-  canvas.width = W * dpr; canvas.height = H * dpr;
-  canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  if (styles[currentStyle] && styles[currentStyle].init) styles[currentStyle].init();
+  
+  // Если сейчас работает WebGL фрактал, не сбрасываем canvas!
+  if (!fractalAnimId) {
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (styles[currentStyle] && styles[currentStyle].init) styles[currentStyle].init();
+  }
 }
 window.addEventListener('resize', resize);
 
@@ -1028,7 +1164,20 @@ function setStyle(name) {
   if (name === currentStyle) return;
   currentStyle = name;
   document.querySelectorAll('.style-btn-v').forEach(b => b.classList.toggle('active', b.dataset.style === name));
+  
+  // Останавливаем фрактал, если он был запущен
+  if (fractalAnimId) {
+    cancelAnimationFrame(fractalAnimId);
+    fractalAnimId = null;
+    // Возвращаем 2D контекст
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  
   styles[name].init();
+  
+  if (!rafId) {
+    rafId = requestAnimationFrame(loop);
+  }
 }
 
 document.querySelectorAll('.style-btn-v').forEach(btn => {
@@ -1044,7 +1193,9 @@ function showToast(msg) {
 
 let rafId = null;
 function loop(t) {
-  styles[currentStyle].draw(t);
+  if (!fractalAnimId) {
+    styles[currentStyle].draw(t);
+  }
   rafId = requestAnimationFrame(loop);
 }
 
@@ -1054,161 +1205,16 @@ rafId = requestAnimationFrame(loop);
 checkAuth();
 
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { cancelAnimationFrame(rafId); rafId = null; }
-  else if (!rafId) { rafId = requestAnimationFrame(loop); }
+  if (document.hidden) { 
+    if (rafId) cancelAnimationFrame(rafId); 
+    rafId = null; 
+  }
+  else { 
+    if (!rafId && !fractalAnimId) { 
+      rafId = requestAnimationFrame(loop); 
+    } 
+  }
 });
-
-// ==========================================
-// НАСТОЯЩИЙ WEBGL-ГЕНЕРАТОР ФРАКТАЛОВ
-// ==========================================
-let gl = null;
-let fractalProgram = null;
-let fractalAnimId = null;
-let fractalStartTime = 0;
-
-const vertexShaderSource = `
-  attribute vec2 position;
-  void main() {
-    gl_Position = vec4(position, 0.0, 1.0);
-  }
-`;
-
-const fragmentShaderSource = `
-  precision highp float;
-  uniform vec2 resolution;
-  uniform float time;
-  uniform vec2 mouse;
-  uniform vec2 c_param;
-  uniform vec3 baseColor;
-
-  void main() {
-    vec2 uv = (gl_FragCoord.xy - 0.5 * resolution.xy) / min(resolution.y, resolution.x);
-    
-    // Пульсация зума и вращение
-    float zoom = 1.5 + sin(time * 0.5) * 0.3;
-    float angle = time * 0.1;
-    mat2 rot = mat2(cos(angle), -sin(angle), sin(angle), cos(angle));
-    uv = rot * uv * zoom;
-    
-    vec2 z = uv;
-    vec2 c = c_param; // Координаты, полученные из промпта
-    
-    float iter = 0.0;
-    float maxIter = 80.0;
-    
-    for (float i = 0.0; i < 80.0; i++) {
-      if (dot(z, z) > 4.0) break;
-      z = vec2(z.x * z.x - z.y * z.y, 2.0 * z.x * z.y) + c;
-      iter++;
-    }
-    
-    // Раскраска
-    if (iter == maxIter) {
-      gl_FragColor = vec4(0.02, 0.02, 0.06, 1.0); // Черный фон
-    } else {
-      float hue = iter / maxIter;
-      // Смешиваем базовый цвет (из промпта) с радужным переливом
-      vec3 rainbow = vec3(sin(hue * 6.28), sin(hue * 6.28 + 2.0), sin(hue * 6.28 + 4.0)) * 0.5 + 0.5;
-      vec3 finalColor = mix(baseColor, rainbow, 0.5);
-      gl_FragColor = vec4(finalColor, 1.0);
-    }
-  }
-`;
-
-function compileShader(gl, type, source) {
-  const shader = gl.createShader(type);
-  gl.shaderSource(shader, source);
-  gl.compileShader(shader);
-  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-    console.error(gl.getShaderInfoLog(shader));
-    return null;
-  }
-  return shader;
-}
-
-function startFractal(prompt) {
-  const canvas = document.getElementById('c');
-  
-  // Инициализация WebGL (только один раз)
-  if (!gl) {
-    gl = canvas.getContext('webgl');
-    if (!gl) {
-      alert("WebGL не поддерживается вашим браузером.");
-      return;
-    }
-    
-    const vs = compileShader(gl, gl.VERTEX_SHADER, vertexShaderSource);
-    const fs = compileShader(gl, gl.FRAGMENT_SHADER, fragmentShaderSource);
-    
-    fractalProgram = gl.createProgram();
-    gl.attachShader(fractalProgram, vs);
-    gl.attachShader(fractalProgram, fs);
-    gl.linkProgram(fractalProgram);
-    gl.useProgram(fractalProgram);
-    
-    // Буфер для прямоугольника на весь экран
-    const buffer = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-    
-    const posLoc = gl.getAttribLocation(fractalProgram, "position");
-    gl.enableVertexAttribArray(posLoc);
-    gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
-  }
-
-  // Превращаем текст в параметры
-  let hash = 0;
-  let r = 0, g = 0, b = 0;
-  for (let i = 0; i < prompt.length; i++) {
-    const charCode = prompt.charCodeAt(i);
-    hash = charCode + ((hash << 5) - hash);
-    r += Math.sin(charCode) * 0.1;
-    g += Math.cos(charCode) * 0.1;
-    b += Math.sin(charCode * 2) * 0.1;
-  }
-  
-  // Ограничиваем цвета от 0 до 1
-  const baseColor = [Math.abs(r) % 1, Math.abs(g) % 1, Math.abs(b) % 1];
-  
-  // Координаты фрактала (чтобы он был красивым и не уходил в бесконечность)
-  const cx = -0.7 + (hash % 100) / 300;
-  const cy = 0.27 + (hash % 50) / 300;
-
-  const resLoc = gl.getUniformLocation(fractalProgram, "resolution");
-  const timeLoc = gl.getUniformLocation(fractalProgram, "time");
-  const cLoc = gl.getUniformLocation(fractalProgram, "c_param");
-  const colorLoc = gl.getUniformLocation(fractalProgram, "baseColor");
-
-  gl.uniform2f(cLoc, cx, cy);
-  gl.uniform3f(colorLoc, baseColor[0], baseColor[1], baseColor[2]);
-
-  let startTime = performance.now();
-  
-  // Останавливаем старые циклы
-  if (fractalAnimId) cancelAnimationFrame(fractalAnimId);
-  if (typeof rafId !== 'undefined' && rafId) cancelAnimationFrame(rafId);
-
-  function render() {
-    const time = (performance.now() - startTime) * 0.001;
-    
-    // Ресайз холста под окно
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = window.innerWidth * dpr;
-    const h = window.innerHeight * dpr;
-    if (canvas.width !== w || canvas.height !== h) {
-      canvas.width = w;
-      canvas.height = h;
-      gl.viewport(0, 0, canvas.width, canvas.height);
-    }
-    
-    gl.uniform2f(resLoc, canvas.width, canvas.height);
-    gl.uniform1f(timeLoc, time);
-    
-    gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    
-    fractalAnimId = requestAnimationFrame(render);
-  }
-  
-  render();
-}
+</script>
+</body>
+</html>
