@@ -8,287 +8,85 @@
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&display=swap');
 
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  
-  html, body {
-    width: 100%; height: 100dvh;
-    overflow: hidden;
-    background: #000;
-    font-family: 'Inter', -apple-system, sans-serif;
-    color: #fff;
-  }
+  html, body { width: 100%; height: 100dvh; overflow: hidden; background: #000; font-family: 'Inter', -apple-system, sans-serif; color: #fff; }
+  #c { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; }
 
-  #c {
-    position: fixed;
-    top: 0; left: 0;
-    width: 100%; height: 100%;
-    z-index: 1;
-  }
-
-  /* --- ВЕРХНЯЯ ПАНЕЛЬ --- */
-  nav {
-    position: fixed;
-    top: 0; left: 0; width: 100%;
-    padding: 24px 40px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    z-index: 10;
-    pointer-events: none;
-  }
-
+  nav { position: fixed; top: 0; left: 0; width: 100%; padding: 24px 40px; display: flex; justify-content: space-between; align-items: center; z-index: 10; pointer-events: none; }
   nav * { pointer-events: auto; }
-
-  .menu-btn {
-    background: rgba(255,255,255,0.1);
-    border: 1px solid rgba(255,255,255,0.2);
-    padding: 0 16px;
-    height: 44px;
-    border-radius: 12px;
-    display: flex; align-items: center; gap: 12px;
-    cursor: pointer; transition: background 0.2s;
-    color: #fff; font-family: inherit; font-size: 14px; font-weight: 600;
-    letter-spacing: 0.02em;
-  }
+  .menu-btn { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); padding: 0 16px; height: 44px; border-radius: 12px; display: flex; align-items: center; gap: 12px; cursor: pointer; transition: background 0.2s; color: #fff; font-family: inherit; font-size: 14px; font-weight: 600; letter-spacing: 0.02em; }
   .menu-btn:hover { background: rgba(255,255,255,0.2); }
   .menu-icon { display: flex; flex-direction: column; gap: 4px; }
   .menu-icon span { display: block; width: 18px; height: 2px; background: #fff; border-radius: 2px; }
-
   .right-nav { display: flex; align-items: center; gap: 16px; }
-
-  .btn-login {
-    background: rgba(255,255,255,0.1);
-    border: 1px solid rgba(255,255,255,0.2);
-    color: #fff;
-    padding: 10px 24px;
-    border-radius: 100px;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.2s;
-    font-family: inherit;
-  }
+  .btn-login { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 10px 24px; border-radius: 100px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s; font-family: inherit; }
   .btn-login:hover { background: rgba(255,255,255,0.2); }
   .btn-login.hidden { display: none; }
-
-  .user-avatar {
-    width: 44px; height: 44px;
-    border-radius: 50%;
-    background: linear-gradient(135deg, #00ffff, #ff007f);
-    display: none;
-    align-items: center;
-    justify-content: center;
-    font-weight: 700;
-    font-size: 16px;
-    color: #000;
-    cursor: pointer;
-    transition: transform 0.2s;
-  }
+  .user-avatar { width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(135deg, #00ffff, #ff007f); display: none; align-items: center; justify-content: center; font-weight: 700; font-size: 16px; color: #000; cursor: pointer; transition: transform 0.2s; }
   .user-avatar:hover { transform: scale(1.05); }
   .user-avatar.active { display: flex; }
 
-  /* --- ГЛАВНЫЙ ЭКРАН (ЦИТАТА) --- */
-  #hero {
-    position: fixed;
-    top: 50%; left: 50%;
-    transform: translate(-50%, -50%);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    z-index: 5;
-    pointer-events: none;
-    transition: opacity 0.4s ease, transform 0.4s ease;
-  }
+  #hero { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; text-align: center; z-index: 5; pointer-events: none; transition: opacity 0.4s ease, transform 0.4s ease; }
   #hero.hidden { opacity: 0; transform: translate(-50%, -45%); pointer-events: none; }
+  #hero h1 { font-size: clamp(48px, 8vw, 96px); font-weight: 800; line-height: 1.05; letter-spacing: -0.04em; margin-bottom: 16px; background: linear-gradient(180deg, #ffffff 0%, rgba(255,255,255,0.6) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; text-shadow: 0 4px 30px rgba(0,0,0,0.5); }
+  #hero p { font-size: 16px; color: rgba(255,255,255,0.5); font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; }
 
-  #hero h1 {
-    font-size: clamp(48px, 8vw, 96px);
-    font-weight: 800;
-    line-height: 1.05;
-    letter-spacing: -0.04em;
-    margin-bottom: 16px;
-    background: linear-gradient(180deg, #ffffff 0%, rgba(255,255,255,0.6) 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    text-shadow: 0 4px 30px rgba(0,0,0,0.5);
-  }
-
-  #hero p {
-    font-size: 16px;
-    color: rgba(255,255,255,0.5);
-    font-weight: 500;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-  }
-
-  /* --- ВЫЕЗЖАЮЩЕЕ МЕНЮ --- */
-  .sidebar-overlay {
-    position: fixed;
-    top: 0; left: 0; width: 100%; height: 100%;
-    background: rgba(0,0,0,0.5);
-    backdrop-filter: blur(5px);
-    -webkit-backdrop-filter: blur(5px);
-    z-index: 90;
-    opacity: 0; pointer-events: none;
-    transition: opacity 0.3s;
-  }
+  .sidebar-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); z-index: 90; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
   .sidebar-overlay.active { opacity: 1; pointer-events: auto; }
-
-  .sidebar {
-    position: fixed;
-    top: 0; left: -320px;
-    width: 300px; height: 100%;
-    background: rgba(15, 15, 20, 0.95);
-    border-right: 1px solid rgba(255, 255, 255, 0.1);
-    z-index: 100;
-    display: flex;
-    flex-direction: column;
-    padding: 32px 24px;
-    transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-    box-shadow: 20px 0 60px rgba(0,0,0,0.8);
-  }
+  .sidebar { position: fixed; top: 0; left: -320px; width: 300px; height: 100%; background: rgba(15, 15, 20, 0.95); border-right: 1px solid rgba(255, 255, 255, 0.1); z-index: 100; display: flex; flex-direction: column; padding: 32px 24px; transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1); box-shadow: 20px 0 60px rgba(0,0,0,0.8); }
   .sidebar.open { transform: translateX(320px); }
-
-  .sidebar-header {
-    display: flex; justify-content: space-between; align-items: center; margin-bottom: 40px;
-  }
+  .sidebar-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 40px; }
   .sidebar-header h2 { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
   .btn-close-menu { background: transparent; border: none; color: rgba(255,255,255,0.5); font-size: 24px; cursor: pointer; }
   .btn-close-menu:hover { color: #fff; }
-
   .menu-links { display: flex; flex-direction: column; gap: 8px; flex: 1; }
-  .menu-link {
-    background: transparent; border: none; text-align: left;
-    color: rgba(255,255,255,0.7); font-size: 18px; font-weight: 600;
-    padding: 16px; border-radius: 12px; cursor: pointer; transition: all 0.2s;
-    display: flex; align-items: center; gap: 12px;
-    font-family: inherit;
-  }
+  .menu-link { background: transparent; border: none; text-align: left; color: rgba(255,255,255,0.7); font-size: 18px; font-weight: 600; padding: 16px; border-radius: 12px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 12px; font-family: inherit; }
   .menu-link:hover { background: rgba(255,255,255,0.05); color: #fff; }
   .menu-link.generate { color: #00ffff; }
   .star-icon { font-size: 20px; line-height: 1; }
-
-  .sidebar-bottom {
-    border-top: 1px solid rgba(255,255,255,0.1);
-    padding-top: 24px; display: flex; flex-direction: column; gap: 16px;
-  }
-  .credit-badge {
-    background: rgba(255, 255, 255, 0.05); padding: 12px 16px; border-radius: 12px;
-    display: flex; justify-content: space-between; align-items: center; font-size: 14px;
-    border: 1px solid rgba(255,255,255,0.05);
-  }
+  .sidebar-bottom { border-top: 1px solid rgba(255,255,255,0.1); padding-top: 24px; display: flex; flex-direction: column; gap: 16px; }
+  .credit-badge { background: rgba(255, 255, 255, 0.05); padding: 12px 16px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; font-size: 14px; border: 1px solid rgba(255,255,255,0.05); }
   .credit-badge span:first-child { color: rgba(255,255,255,0.5); }
   .credit-badge span:last-child { font-weight: 800; color: #00ffff; }
-
   .style-selector-vertical { display: flex; flex-direction: column; gap: 6px; }
-  .style-btn-v {
-    background: transparent; border: 1px solid rgba(255,255,255,0.1);
-    color: rgba(255,255,255,0.5); padding: 10px; border-radius: 8px;
-    font-size: 13px; cursor: pointer; transition: all 0.2s; text-align: left;
-    font-family: inherit;
-  }
+  .style-btn-v { background: transparent; border: 1px solid rgba(255,255,255,0.1); color: rgba(255,255,255,0.5); padding: 10px; border-radius: 8px; font-size: 13px; cursor: pointer; transition: all 0.2s; text-align: left; font-family: inherit; }
   .style-btn-v:hover { background: rgba(255,255,255,0.05); color: #fff; }
   .style-btn-v.active { background: rgba(255,255,255,0.1); color: #fff; border-color: rgba(255,255,255,0.3); }
 
-  /* ==========================================
-     МОДАЛЬНЫЕ ОКНА
-     ========================================== */
-  .modal-overlay {
-    position: fixed;
-    top: 0; left: 0; width: 100%; height: 100%;
-    background: rgba(0, 0, 0, 0.6);
-    backdrop-filter: blur(15px);
-    -webkit-backdrop-filter: blur(15px);
-    z-index: 200;
-    opacity: 0; pointer-events: none;
-    transition: opacity 0.3s ease;
-  }
+  .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px); z-index: 200; opacity: 0; pointer-events: none; transition: opacity 0.3s ease; }
   .modal-overlay.active { opacity: 1; pointer-events: auto; }
-
-  .modal {
-    position: fixed;
-    top: 50%; left: 50%;
-    transform: translate(-50%, -45%) scale(0.95);
-    width: 90%; max-width: 600px;
-    background: rgba(15, 15, 20, 0.95);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 24px;
-    padding: 32px;
-    z-index: 201;
-    opacity: 0; pointer-events: none;
-    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-    overflow-y: auto; max-height: 90vh;
-    box-shadow: 0 20px 60px rgba(0,0,0,0.8);
-  }
+  .modal { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -45%) scale(0.95); width: 90%; max-width: 600px; background: rgba(15, 15, 20, 0.95); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 24px; padding: 32px; z-index: 201; opacity: 0; pointer-events: none; transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1); overflow-y: auto; max-height: 90vh; box-shadow: 0 20px 60px rgba(0,0,0,0.8); }
   .modal.active { transform: translate(-50%, -50%) scale(1); opacity: 1; pointer-events: auto; }
-
   .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
   .modal-header h2 { font-size: 24px; font-weight: 800; }
   .btn-close { background: rgba(255,255,255,0.1); border: none; color: #fff; width: 32px; height: 32px; border-radius: 50%; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
   .btn-close:hover { background: rgba(255,255,255,0.2); }
 
-  /* --- ГЕНЕРАЦИЯ --- */
   .generate-form { display: flex; flex-direction: column; gap: 20px; }
-  .generate-textarea {
-    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
-    border-radius: 12px; padding: 16px; color: #fff; font-size: 15px; font-family: inherit;
-    resize: none; height: 100px; outline: none; transition: border-color 0.2s;
-  }
+  .generate-textarea { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 16px; color: #fff; font-size: 15px; font-family: inherit; resize: none; height: 100px; outline: none; transition: border-color 0.2s; }
   .generate-textarea:focus { border-color: rgba(255,255,255,0.4); }
-  
   .selectors-row { display: flex; gap: 12px; }
   .dropdown-group { flex: 1; display: flex; flex-direction: column; gap: 8px; }
   .dropdown-group label { font-size: 11px; color: rgba(255,255,255,0.5); font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; }
-  
-  /* КАСТОМНЫЙ ДРОПДАУН */
   .custom-select-wrapper { position: relative; width: 100%; }
-  .custom-select {
-    width: 100%;
-    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
-    border-radius: 12px; padding: 14px 16px; color: #fff; font-size: 14px; font-family: inherit;
-    appearance: none; cursor: pointer; outline: none;
-    transition: border-color 0.2s, background 0.2s;
-    display: flex; justify-content: space-between; align-items: center;
-  }
+  .custom-select { width: 100%; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 14px 16px; color: #fff; font-size: 14px; font-family: inherit; appearance: none; cursor: pointer; outline: none; transition: border-color 0.2s, background 0.2s; display: flex; justify-content: space-between; align-items: center; }
   .custom-select:hover { background: rgba(255,255,255,0.08); }
   .custom-select.open { border-color: rgba(255,255,255,0.4); background: rgba(255,255,255,0.08); }
-  
-  .select-arrow {
-    font-size: 10px; color: rgba(255,255,255,0.5); transition: transform 0.2s;
-  }
+  .select-arrow { font-size: 10px; color: rgba(255,255,255,0.5); transition: transform 0.2s; }
   .custom-select.open .select-arrow { transform: rotate(180deg); }
-  
-  .select-dropdown {
-    position: absolute; top: calc(100% + 4px); left: 0; right: 0;
-    background: #15151c; border: 1px solid rgba(255,255,255,0.15);
-    border-radius: 12px; padding: 6px; z-index: 10;
-    opacity: 0; pointer-events: none; transform: translateY(-4px);
-    transition: all 0.2s; box-shadow: 0 10px 30px rgba(0,0,0,0.8);
-  }
+  .select-dropdown { position: absolute; top: calc(100% + 4px); left: 0; right: 0; background: #15151c; border: 1px solid rgba(255,255,255,0.15); border-radius: 12px; padding: 6px; z-index: 10; opacity: 0; pointer-events: none; transform: translateY(-4px); transition: all 0.2s; box-shadow: 0 10px 30px rgba(0,0,0,0.8); }
   .select-dropdown.open { opacity: 1; pointer-events: auto; transform: translateY(0); }
-  
-  .select-option {
-    padding: 10px 12px; font-size: 14px; border-radius: 8px; cursor: pointer;
-    display: flex; justify-content: space-between; align-items: center;
-  }
+  .select-option { padding: 10px 12px; font-size: 14px; border-radius: 8px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
   .select-option:hover { background: rgba(255,255,255,0.08); }
   .select-option.selected { color: #00ffff; font-weight: 600; }
   .select-option .check { font-size: 14px; opacity: 0; }
   .select-option.selected .check { opacity: 1; }
-
   .generate-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
   .cost-display { font-size: 14px; color: rgba(255,255,255,0.6); }
   .cost-display span { color: #00ffff; font-weight: 800; font-size: 18px; }
-
-  .btn-generate-action {
-    background: #fff; color: #000; border: none; padding: 14px 32px;
-    border-radius: 100px; font-size: 16px; font-weight: 600; cursor: pointer;
-    transition: all 0.2s;
-  }
+  .btn-generate-action { background: #fff; color: #000; border: none; padding: 14px 32px; border-radius: 100px; font-size: 16px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
   .btn-generate-action:hover:not(:disabled) { transform: scale(1.05); }
   .btn-generate-action:disabled { background: rgba(255,255,255,0.2); color: rgba(255,255,255,0.5); cursor: not-allowed; }
 
-  /* --- ПРОФИЛЬ --- */
   .profile-header { display: flex; align-items: center; gap: 20px; margin-bottom: 24px; }
   .profile-avatar { width: 64px; height: 64px; border-radius: 50%; background: linear-gradient(135deg, #00ffff, #ff007f); display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 800; color: #000; }
   .profile-info h3 { font-size: 20px; margin-bottom: 4px; }
@@ -299,48 +97,18 @@
   .stat-label { font-size: 12px; color: rgba(255,255,255,0.5); }
   .btn-logout { background: rgba(255, 60, 60, 0.15); color: #ff6b6b; border: 1px solid rgba(255, 60, 60, 0.3); padding: 12px; border-radius: 12px; cursor: pointer; font-weight: 600; width: 100%; }
 
-  /* --- ГАЛЕРЕЯ И ПРАЙСИНГ --- */
   .gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 16px; }
-  .gallery-item {
-    aspect-ratio: 9/16; border-radius: 16px; display: flex; flex-direction: column;
-    justify-content: space-between; padding: 16px; font-size: 14px; font-weight: 600;
-    position: relative; overflow: hidden; cursor: pointer;
-    border: 1px solid rgba(255,255,255,0.05);
-    background-size: cover; background-position: center;
-  }
+  .gallery-item { aspect-ratio: 9/16; border-radius: 16px; display: flex; flex-direction: column; justify-content: space-between; padding: 16px; font-size: 14px; font-weight: 600; position: relative; overflow: hidden; cursor: pointer; border: 1px solid rgba(255,255,255,0.05); background-size: cover; background-position: center; }
   .gallery-item::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.8), transparent); z-index: 1; pointer-events: none; }
   .item-header { z-index: 2; display: flex; justify-content: flex-end; }
   .btn-delete { background: rgba(0,0,0,0.5); border: none; border-radius: 50%; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: #fff; font-size: 12px; }
   .btn-delete:hover { background: rgba(255,0,0,0.7); }
   .item-footer { z-index: 2; display: flex; justify-content: space-between; align-items: flex-end; }
   .item-footer span { color: #fff; font-size: 11px; text-shadow: 1px 1px 2px #000; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; display: block; }
-  
   .empty-state { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px 20px; text-align: center; color: rgba(255,255,255,0.5); }
-  
-  .btn-download {
-    position: absolute;
-    top: 16px;
-    left: 16px;
-    z-index: 3;
-    background: rgba(0,0,0,0.6);
-    border: none;
-    border-radius: 50%;
-    width: 32px;
-    height: 32px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    color: #fff;
-    opacity: 0;
-    transition: opacity 0.2s;
-  }
-  .gallery-item:hover .btn-download {
-    opacity: 1;
-  }
-  .btn-download:hover {
-    background: rgba(255,255,255,0.2);
-  }
+  .btn-download { position: absolute; top: 16px; left: 16px; z-index: 3; background: rgba(0,0,0,0.6); border: none; border-radius: 50%; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: #fff; opacity: 0; transition: opacity 0.2s; }
+  .gallery-item:hover .btn-download { opacity: 1; }
+  .btn-download:hover { background: rgba(255,255,255,0.2); }
 
   .pricing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
   .price-card { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 16px; padding: 24px; display: flex; flex-direction: column; }
@@ -354,12 +122,7 @@
   .btn-select { background: rgba(255,255,255,0.1); color: #fff; border: none; padding: 12px; border-radius: 100px; font-weight: 600; cursor: pointer; }
   .popular .btn-select { background: #fff; color: #000; }
 
-  .toast {
-    position: fixed; top: 80px; left: 50%; transform: translateX(-50%) translateY(-20px);
-    background: rgba(0, 255, 200, 0.15); border: 1px solid rgba(0, 255, 200, 0.3); color: #00ffcc;
-    padding: 12px 24px; border-radius: 100px; font-size: 14px; font-weight: 600;
-    opacity: 0; pointer-events: none; transition: all 0.3s; z-index: 999;
-  }
+  .toast { position: fixed; top: 80px; left: 50%; transform: translateX(-50%) translateY(-20px); background: rgba(0, 255, 200, 0.15); border: 1px solid rgba(0, 255, 200, 0.3); color: #00ffcc; padding: 12px 24px; border-radius: 100px; font-size: 14px; font-weight: 600; opacity: 0; pointer-events: none; transition: all 0.3s; z-index: 999; }
   .toast.active { opacity: 1; transform: translateX(-50%) translateY(0); }
 
   @media (max-width: 768px) {
@@ -455,6 +218,7 @@
           <div class="select-dropdown" id="typeDropdown">
             <div class="select-option selected" data-value="static" onclick="selectOption('type', 'static', 'Static Image', 0)">Static Image <span class="check">✓</span></div>
             <div class="select-option" data-value="live" onclick="selectOption('type', 'live', 'Live Wallpaper', 2)">Live Wallpaper <span class="check">✓</span></div>
+            <div class="select-option" data-value="pixel_live" onclick="selectOption('type', 'pixel_live', 'Pixel Live', 1)">Pixel Live <span class="check">✓</span></div>
           </div>
         </div>
       </div>
@@ -497,11 +261,9 @@
         <span style="flex: 1; border-bottom: 1px solid #333;"></span>
       </div>
       
-      <!-- Поле ввода Email (стилизуем под генерацию) -->
       <input type="email" class="auth-input" id="authEmail" placeholder="Enter your email" 
              style="width: 100%; background: #262626; border: 1px solid #333; color: #fff; padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; font-size: 14px; outline: none;">
       
-      <!-- Кнопка (белая, как Generate) -->
       <button class="btn-primary" onclick="sendCode()" 
               style="width: 100%; background: #fff; color: #000; font-weight: 600; padding: 12px; border: none; border-radius: 8px; cursor: pointer; transition: opacity 0.2s;">Send Code</button>
     </div>
@@ -512,19 +274,17 @@
         We sent a code to <b id="displayEmail" style="color:#fff"></b>
       </p>
       
-      <!-- Поле ввода кода -->
       <input type="text" class="auth-input" id="authCode" placeholder="0000" maxlength="4" autocomplete="off"
              style="width: 100%; background: #262626; border: 1px solid #333; color: #fff; padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; font-size: 14px; outline: none; text-align: center; letter-spacing: 5px;">
       
-      <!-- Кнопка Verify -->
       <button class="btn-primary" onclick="verifyCode()" 
               style="width: 100%; background: #fff; color: #000; font-weight: 600; padding: 12px; border: none; border-radius: 8px; cursor: pointer; transition: opacity 0.2s;">Verify & Sign In</button>
       
-      <!-- Кнопка "Назад" (текстовая) -->
       <button class="btn-text" onclick="backToEmail()" 
               style="width: 100%; background: transparent; color: #888; border: none; margin-top: 12px; cursor: pointer; font-size: 13px;">Use a different email</button>
     </div>
   </div>
+
 <!-- МОДАЛКА: ПРОФИЛЬ -->
 <div class="modal" id="modal-profile">
   <div class="modal-header">
@@ -796,6 +556,7 @@ function openGenerateModal() {
     updateCost();
   }
 }
+
 async function executeGeneration() {
   const prompt = document.getElementById('genPrompt').value;
   
@@ -811,9 +572,76 @@ async function executeGeneration() {
   btn.textContent = 'Generating...';
   
   try {
-    // Определяем модель: advanced -> cloudflare, иначе -> pollinations
+    if (currentType === 'pixel_live') {
+      let hash = 0;
+      for (let i = 0; i < prompt.length; i++) {
+        hash = prompt.charCodeAt(i) + ((hash << 5) - hash);
+      }
+      const cx = -0.7 + (hash % 100) / 200;
+      const cy = 0.27 + (hash % 50) / 200;
+
+      const previewCanvas = document.createElement('canvas');
+      previewCanvas.width = 160; 
+      previewCanvas.height = 284;
+      const pCtx = previewCanvas.getContext('2d');
+      pCtx.fillStyle = '#05050f';
+      pCtx.fillRect(0, 0, 160, 284);
+      const imgData = pCtx.createImageData(160, 284);
+      const data = imgData.data;
+      let index = 0;
+      const zoom = 250;
+      for (let y = 0; y < 284; y++) {
+        for (let x = 0; x < 160; x++) {
+          let zx = (x - 80) / zoom;
+          let zy = (y - 142) / zoom;
+          let i = 0;
+          while (zx * zx + zy * zy < 4 && i < 50) {
+            let tmp = zx * zx - zy * zy + cx;
+            zy = 2.0 * zx * zy + cy;
+            zx = tmp;
+            i++;
+          }
+          if (i === 50) {
+            data[index] = 5; data[index + 1] = 5; data[index + 2] = 15;
+          } else {
+            const hue = (i * 5) % 360;
+            data[index] = Math.sin(hue * 0.017) * 127 + 128;
+            data[index + 1] = Math.sin(hue * 0.017 + 2) * 127 + 128;
+            data[index + 2] = Math.sin(hue * 0.017 + 4) * 127 + 128;
+          }
+          data[index + 3] = 255;
+          index += 4;
+        }
+      }
+      pCtx.putImageData(imgData, 0, 0);
+      
+      if (!currentUser.gallery) currentUser.gallery = [];
+      currentUser.gallery.push({
+        id: Date.now(),
+        image: previewCanvas.toDataURL(),
+        prompt: prompt,
+        type: 'pixel_live',
+        params: { cx, cy },
+        date: new Date().toLocaleDateString()
+      });
+      
+      currentUser.credits -= cost;
+      localStorage.setItem('flux_user', JSON.stringify(currentUser));
+      updateUI();
+      
+      showToast(`Фрактал сгенерирован! Списано ${cost} кредитов.`);
+      btn.disabled = false;
+      btn.textContent = originalText;
+      
+      closeAllModals();
+      openModal('gallery');
+      openGallery();
+      
+      generateLiveFractal(prompt); 
+      return;
+    }
+
     const model = currentQuality === 'advanced' ? 'cloudflare' : 'pollinations';
-    
     const response = await fetch(`${WORKER_URL}/generate?prompt=${encodeURIComponent(prompt)}&model=${model}`);
     
     if (!response.ok) {
@@ -881,11 +709,19 @@ function openGallery() {
     return;
   }
 
-  grid.innerHTML = currentUser.gallery.map(item => `
+  grid.innerHTML = currentUser.gallery.map(item => {
+    const isLive = item.type === 'pixel_live';
+    const downloadBtn = isLive 
+      ? `<button class="btn-download" onclick="downloadLiveFractal('${item.prompt}', ${JSON.stringify(item.params)})" title="Download Live Fractal">
+           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+         </button>`
+      : `<button class="btn-download" onclick="downloadImage('${item.image}', '${item.prompt}')" title="Download">
+           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+         </button>`;
+
+    return `
     <div class="gallery-item" style="background-image: url(${item.image});">
-      <button class="btn-download" onclick="downloadImage('${item.image}', '${item.prompt}')" title="Download">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-      </button>
+      ${downloadBtn}
       <div class="item-header">
         <button class="btn-delete" onclick="deleteFromGallery(${item.id})">✕</button>
       </div>
@@ -893,7 +729,8 @@ function openGallery() {
         <span>${item.prompt}</span>
       </div>
     </div>
-  `).join('');
+    `;
+  }).join('');
 }
 
 function deleteFromGallery(id) {
@@ -910,6 +747,54 @@ function downloadImage(base64Image, prompt) {
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
+}
+
+function downloadLiveFractal(prompt, params) {
+  const htmlContent = `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Live Fractal: ${prompt}</title>
+  <style>body { margin: 0; overflow: hidden; background: #000; } canvas { display: block; width: 100vw; height: 100vh; }</style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <script>
+    const canvas = document.getElementById('c'); const ctx = canvas.getContext('2d');
+    let W, H;
+    function resize() { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; }
+    window.addEventListener('resize', resize); resize();
+    const cx = ${params.cx}; const cy = ${params.cy};
+    let time = 0;
+    function draw() {
+      time += 0.02;
+      const zoom = 250 + Math.sin(time) * 50;
+      const imgData = ctx.createImageData(W, H); const data = imgData.data; let index = 0;
+      for (let y = 0; y < H; y++) {
+        for (let x = 0; x < W; x++) {
+          let zx = (x - W / 2) / zoom; let zy = (y - H / 2) / zoom; let i = 0;
+          while (zx * zx + zy * zy < 4 && i < 50) {
+            let tmp = zx * zx - zy * zy + cx + Math.sin(time) * 0.05;
+            zy = 2.0 * zx * zy + cy + Math.cos(time) * 0.05;
+            zx = tmp; i++;
+          }
+          if (i === 50) { data[index] = 5; data[index + 1] = 5; data[index + 2] = 15; }
+          else { const hue = (i * 5 + time * 50) % 360; data[index] = Math.sin(hue * 0.017) * 127 + 128; data[index + 1] = Math.sin(hue * 0.017 + 2) * 127 + 128; data[index + 2] = Math.sin(hue * 0.017 + 4) * 127 + 128; }
+          data[index + 3] = 255; index += 4;
+        }
+      }
+      ctx.putImageData(imgData, 0, 0); requestAnimationFrame(draw);
+    }
+    draw();
+  <\/script>
+</body>
+</html>`;
+  const blob = new Blob([htmlContent], { type: 'text/html' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = `fractal-${prompt.replace(/[^a-z0-9]/gi, '_')}.html`;
+  document.body.appendChild(link); link.click(); document.body.removeChild(link);
 }
 
 // ==========================================
@@ -1100,64 +985,55 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) { cancelAnimationFrame(rafId); rafId = null; }
   else if (!rafId) { rafId = requestAnimationFrame(loop); }
 });
+
 // ==========================================
 // ГЕНЕРАТОР ЖИВЫХ ФРАКТАЛОВ (PIXEL LIVE)
 // ==========================================
 let fractalAnimId = null;
 
 function generateLiveFractal(prompt) {
-  // 1. Создаем уникальные параметры на основе промпта
   let hash = 0;
   for (let i = 0; i < prompt.length; i++) {
     hash = prompt.charCodeAt(i) + ((hash << 5) - hash);
   }
   
-  // Базовые параметры фрактала Джулия
-  const cx = -0.7 + (hash % 100) / 200; // -0.7 до -0.2
-  const cy = 0.27 + (hash % 50) / 200;  // 0.27 до 0.52
+  const cx = -0.7 + (hash % 100) / 200;
+  const cy = 0.27 + (hash % 50) / 200;
   
-  const canvas = document.getElementById('c'); // Используем твой фоновый canvas
+  const canvas = document.getElementById('c');
   const ctx = canvas.getContext('2d');
   const W = canvas.width;
   const H = canvas.height;
   
   let time = 0;
   
-  // 2. Функция отрисовки одного кадра
   function drawFrame() {
-    time += 0.02; // Скорость пульсации
-    
-    // Делаем зум пульсирующим (от 200 до 300)
+    time += 0.02;
     const zoom = 250 + Math.sin(time) * 50; 
     
     const imgData = ctx.createImageData(W, H);
     const data = imgData.data;
     
     let index = 0;
-    const maxIter = 50; // Уменьшили для скорости, чтобы не лагало
+    const maxIter = 50; 
     
     for (let y = 0; y < H; y++) {
       for (let x = 0; x < W; x++) {
-        // Координаты для фрактала
         let zx = (x - W / 2) / zoom;
         let zy = (y - H / 2) / zoom;
         
         let i = 0;
         while (zx * zx + zy * zy < 4 && i < maxIter) {
-          // Формула Джулия с плавным изменением параметров
           let tmp = zx * zx - zy * zy + cx + Math.sin(time) * 0.05;
           zy = 2.0 * zx * zy + cy + Math.cos(time) * 0.05;
           zx = tmp;
           i++;
         }
         
-        // Красим пиксель в неоновые цвета (как на фоне сайта)
         if (i === maxIter) {
-          data[index] = 5; data[index + 1] = 5; data[index + 2] = 15; // Темный фон
+          data[index] = 5; data[index + 1] = 5; data[index + 2] = 15;
         } else {
-          // Цветовой сдвиг на основе времени
           const hue = (i * 5 + time * 50) % 360;
-          // Перевод HSV в RGB (приблизительно)
           data[index] = Math.sin(hue * 0.017) * 127 + 128;
           data[index + 1] = Math.sin(hue * 0.017 + 2) * 127 + 128;
           data[index + 2] = Math.sin(hue * 0.017 + 4) * 127 + 128;
@@ -1168,15 +1044,12 @@ function generateLiveFractal(prompt) {
     }
     
     ctx.putImageData(imgData, 0, 0);
-    
-    // Запускаем следующий кадр
     fractalAnimId = requestAnimationFrame(drawFrame);
   }
   
-  // Останавливаем старую анимацию, если она была
   if (fractalAnimId) cancelAnimationFrame(fractalAnimId);
+  if (rafId) cancelAnimationFrame(rafId); // Останавливаем старый фон
   
-  // Запускаем новую
   drawFrame();
 }
 </script>
