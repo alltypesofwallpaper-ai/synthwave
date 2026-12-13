@@ -1100,6 +1100,85 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) { cancelAnimationFrame(rafId); rafId = null; }
   else if (!rafId) { rafId = requestAnimationFrame(loop); }
 });
+// ==========================================
+// ГЕНЕРАТОР ЖИВЫХ ФРАКТАЛОВ (PIXEL LIVE)
+// ==========================================
+let fractalAnimId = null;
+
+function generateLiveFractal(prompt) {
+  // 1. Создаем уникальные параметры на основе промпта
+  let hash = 0;
+  for (let i = 0; i < prompt.length; i++) {
+    hash = prompt.charCodeAt(i) + ((hash << 5) - hash);
+  }
+  
+  // Базовые параметры фрактала Джулия
+  const cx = -0.7 + (hash % 100) / 200; // -0.7 до -0.2
+  const cy = 0.27 + (hash % 50) / 200;  // 0.27 до 0.52
+  
+  const canvas = document.getElementById('c'); // Используем твой фоновый canvas
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width;
+  const H = canvas.height;
+  
+  let time = 0;
+  
+  // 2. Функция отрисовки одного кадра
+  function drawFrame() {
+    time += 0.02; // Скорость пульсации
+    
+    // Делаем зум пульсирующим (от 200 до 300)
+    const zoom = 250 + Math.sin(time) * 50; 
+    
+    const imgData = ctx.createImageData(W, H);
+    const data = imgData.data;
+    
+    let index = 0;
+    const maxIter = 50; // Уменьшили для скорости, чтобы не лагало
+    
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        // Координаты для фрактала
+        let zx = (x - W / 2) / zoom;
+        let zy = (y - H / 2) / zoom;
+        
+        let i = 0;
+        while (zx * zx + zy * zy < 4 && i < maxIter) {
+          // Формула Джулия с плавным изменением параметров
+          let tmp = zx * zx - zy * zy + cx + Math.sin(time) * 0.05;
+          zy = 2.0 * zx * zy + cy + Math.cos(time) * 0.05;
+          zx = tmp;
+          i++;
+        }
+        
+        // Красим пиксель в неоновые цвета (как на фоне сайта)
+        if (i === maxIter) {
+          data[index] = 5; data[index + 1] = 5; data[index + 2] = 15; // Темный фон
+        } else {
+          // Цветовой сдвиг на основе времени
+          const hue = (i * 5 + time * 50) % 360;
+          // Перевод HSV в RGB (приблизительно)
+          data[index] = Math.sin(hue * 0.017) * 127 + 128;
+          data[index + 1] = Math.sin(hue * 0.017 + 2) * 127 + 128;
+          data[index + 2] = Math.sin(hue * 0.017 + 4) * 127 + 128;
+        }
+        data[index + 3] = 255;
+        index += 4;
+      }
+    }
+    
+    ctx.putImageData(imgData, 0, 0);
+    
+    // Запускаем следующий кадр
+    fractalAnimId = requestAnimationFrame(drawFrame);
+  }
+  
+  // Останавливаем старую анимацию, если она была
+  if (fractalAnimId) cancelAnimationFrame(fractalAnimId);
+  
+  // Запускаем новую
+  drawFrame();
+}
 </script>
 </body>
 </html>
