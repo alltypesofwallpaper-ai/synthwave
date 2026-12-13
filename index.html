@@ -775,7 +775,6 @@ function openGenerateModal() {
     updateCost();
   }
 }
-
 async function executeGeneration() {
   const prompt = document.getElementById('genPrompt').value;
   
@@ -791,9 +790,15 @@ async function executeGeneration() {
   btn.textContent = 'Generating...';
   
   try {
-    const response = await fetch(`${WORKER_URL}/generate?prompt=${encodeURIComponent(prompt)}`);
+    // Определяем модель: advanced -> cloudflare, иначе -> pollinations
+    const model = currentQuality === 'advanced' ? 'cloudflare' : 'pollinations';
     
-    if (!response.ok) throw new Error('Failed to generate image');
+    const response = await fetch(`${WORKER_URL}/generate?prompt=${encodeURIComponent(prompt)}&model=${model}`);
+    
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(errorData.error || 'Failed to generate image');
+    }
     
     const blob = await response.blob();
     
@@ -807,7 +812,8 @@ async function executeGeneration() {
         id: Date.now(),
         image: base64data,
         prompt: prompt,
-        date: new Date().toLocaleDateString()
+        date: new Date().toLocaleDateString(),
+        model: model
       });
       
       currentUser.credits -= cost;
@@ -826,7 +832,7 @@ async function executeGeneration() {
     
   } catch (error) {
     console.error(error);
-    alert('Ошибка генерации. Проверьте, что ваш воркер работает.');
+    alert(error.message || 'Ошибка генерации. Проверьте, что ваш воркер работает.');
     btn.disabled = false;
     btn.textContent = originalText;
   }
