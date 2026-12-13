@@ -758,7 +758,7 @@ function downloadImage(base64Image, prompt) {
 }
 
 function downloadLiveFractal(prompt, params) {
-  // Создаем HTML-код
+  // Тот же HTML-код, что и раньше
   const htmlContent = `
 <!DOCTYPE html>
 <html>
@@ -848,20 +848,17 @@ function downloadLiveFractal(prompt, params) {
 </body>
 </html>`;
 
-  // Кодируем в Base64 для Data URI
+  // Кодируем в Base64
   const base64Content = btoa(unescape(encodeURIComponent(htmlContent)));
   
-  const link = document.createElement('a');
-  link.href = 'data:text/html;base64,' + base64Content;
-  link.download = `fractal-${prompt.replace(/[^a-z0-9]/gi, '_')}.html`;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  
-  // Убираем ссылку через секунду
-  setTimeout(() => { if (document.body.contains(link)) document.body.removeChild(link); }, 1000);
-  
-  showToast("Файл скачан! Откройте его на ПК.");
+  // Открываем в новой вкладке (браузер не заблокирует это как скачивание)
+  const newWindow = window.open();
+  if (newWindow) {
+    newWindow.document.write(htmlContent);
+    newWindow.document.close();
+  } else {
+    alert("Пожалуйста, разрешите всплывающие окна для этого сайта, чтобы открыть фрактал.");
+  }
 }
 // ==========================================
 // МОДАЛЬНЫЕ ОКНА И МЕНЮ
