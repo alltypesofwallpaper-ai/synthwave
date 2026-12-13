@@ -758,10 +758,113 @@ function downloadImage(base64Image, prompt) {
 }
 
 function downloadLiveFractal(prompt, params) {
-  // Создаем простую строку без сложных вложенных кавычек
-  var htmlContent = '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Live Fractal</title><style>body { margin: 0; overflow: hidden; background: #000; } canvas { display: block; width: 100vw; height: 100vh; }</style></head><body><canvas id="c"></canvas><script>const canvas = document.getElementById("c"); const gl = canvas.getContext("webgl"); if (!gl) { document.body.innerHTML = "WebGL not supported"; } const vsSource = "attribute vec2 position; void main() { gl_Position = vec4(position, 0.0, 1.0); }"; const fsSource = "precision highp float; uniform vec2 resolution; uniform float time; void main() { vec2 uv = (gl_FragCoord.xy - 0.5 * resolution.xy) / min(resolution.y, resolution.x); float zoom = 1.5 + sin(time * 0.5) * 0.5; uv *= zoom; vec2 z = uv; vec2 c = vec2(' + params.cx + ', ' + params.cy + '); float iter = 0.0; for (float i = 0.0; i < 50.0; i++) { if (dot(z, z) > 4.0) break; z = vec2(z.x * z.x - z.y * z.y, 2.0 * z.x * z.y) + c; iter++; } float hue = iter / 50.0; vec3 color = vec3(sin(hue * 6.28), sin(hue * 6.28 + 2.0), sin(hue * 6.28 + 4.0)) * 0.5 + 0.5; gl_FragColor = vec4(color, 1.0); }"; function compileShader(gl, type, source) { const shader = gl.createShader(type); gl.shaderSource(shader, source); gl.compileShader(shader); return shader; } const program = gl.createProgram(); gl.attachShader(program, compileShader(gl, gl.VERTEX_SHADER, vsSource)); gl.attachShader(program, compileShader(gl, gl.FRAGMENT_SHADER, fsSource)); gl.linkProgram(program); gl.useProgram(program); const buffer = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buffer); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW); const pos = gl.getAttribLocation(program, "position"); gl.enableVertexAttribArray(pos); gl.vertexAttribPointer(pos, 2, gl.FLOAT, false, 0, 0); const resLoc = gl.getUniformLocation(program, "resolution"); const timeLoc = gl.getUniformLocation(program, "time"); let time = 0; function render() { time += 0.02; gl.uniform2f(resLoc, canvas.width, canvas.height); gl.uniform1f(timeLoc, time); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); requestAnimationFrame(render); } function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; gl.viewport(0, 0, canvas.width, canvas.height); } window.addEventListener("resize", resize); resize(); render(); <\/script></body></html>';
+  // Нам нужно заново высчитать параметры для этого промпта
+  let hash = 0;
+  let r = 0, g = 0, b = 0;
+  for (let i = 0; i < prompt.length; i++) {
+    const charCode = prompt.charCodeAt(i);
+    hash = charCode + ((hash << 5) - hash);
+    r += Math.sin(charCode) * 0.1;
+    g += Math.cos(charCode) * 0.1;
+    b += Math.sin(charCode * 2) * 0.1;
+  }
+  const baseColor = [Math.abs(r) % 1, Math.abs(g) % 1, Math.abs(b) % 1];
+  const cx = -0.7 + (hash % 100) / 300;
+  const cy = 0.27 + (hash % 50) / 300;
 
-  // Открываем в новой вкладке через Blob
+  const htmlContent = `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Live Fractal</title>
+  <style>
+    body { margin: 0; overflow: hidden; background: #000; }
+    canvas { display: block; width: 100vw; height: 100vh; }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <script>
+    const canvas = document.getElementById('c');
+    const gl = canvas.getContext('webgl');
+    
+    const vsSource = \`attribute vec2 position; void main() { gl_Position = vec4(position, 0.0, 1.0); }\`;
+    const fsSource = \`
+      precision highp float;
+      uniform vec2 resolution;
+      uniform float time;
+      uniform vec2 c_param;
+      uniform vec3 baseColor;
+      void main() {
+        vec2 uv = (gl_FragCoord.xy - 0.5 * resolution.xy) / min(resolution.y, resolution.x);
+        float zoom = 1.5 + sin(time * 0.5) * 0.3;
+        float angle = time * 0.1;
+        mat2 rot = mat2(cos(angle), -sin(angle), sin(angle), cos(angle));
+        uv = rot * uv * zoom;
+        vec2 z = uv;
+        vec2 c = c_param;
+        float iter = 0.0;
+        for (float i = 0.0; i < 80.0; i++) {
+          if (dot(z, z) > 4.0) break;
+          z = vec2(z.x * z.x - z.y * z.y, 2.0 * z.x * z.y) + c;
+          iter++;
+        }
+        if (iter == 80.0) {
+          gl_FragColor = vec4(0.02, 0.02, 0.06, 1.0);
+        } else {
+          float hue = iter / 80.0;
+          vec3 rainbow = vec3(sin(hue * 6.28), sin(hue * 6.28 + 2.0), sin(hue * 6.28 + 4.0)) * 0.5 + 0.5;
+          vec3 finalColor = mix(baseColor, rainbow, 0.5);
+          gl_FragColor = vec4(finalColor, 1.0);
+        }
+      }
+    \`;
+    
+    function compileShader(gl, type, source) {
+      const shader = gl.createShader(type);
+      gl.shaderSource(shader, source);
+      gl.compileShader(shader);
+      return shader;
+    }
+    
+    const program = gl.createProgram();
+    gl.attachShader(program, compileShader(gl, gl.VERTEX_SHADER, vsSource));
+    gl.attachShader(program, compileShader(gl, gl.FRAGMENT_SHADER, fsSource));
+    gl.linkProgram(program);
+    gl.useProgram(program);
+    
+    const buffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    
+    const posLoc = gl.getAttribLocation(program, "position");
+    gl.enableVertexAttribArray(posLoc);
+    gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+    
+    gl.uniform2f(gl.getUniformLocation(program, "c_param"), ${cx}, ${cy});
+    gl.uniform3f(gl.getUniformLocation(program, "baseColor"), ${baseColor[0]}, ${baseColor[1]}, ${baseColor[2]});
+    
+    let startTime = performance.now();
+    
+    function render() {
+      const time = (performance.now() - startTime) * 0.001;
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.uniform2f(gl.getUniformLocation(program, "resolution"), canvas.width, canvas.height);
+      gl.uniform1f(gl.getUniformLocation(program, "time"), time);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      requestAnimationFrame(render);
+    }
+    render();
+  </script>
+</body>
+</html>
+  `;
+
   const blob = new Blob([htmlContent], { type: 'text/html' });
   const url = URL.createObjectURL(blob);
   window.open(url, '_blank');
@@ -956,71 +1059,156 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // ==========================================
-// ГЕНЕРАТОР ЖИВЫХ ФРАКТАЛОВ (PIXEL LIVE)
+// НАСТОЯЩИЙ WEBGL-ГЕНЕРАТОР ФРАКТАЛОВ
 // ==========================================
+let gl = null;
+let fractalProgram = null;
 let fractalAnimId = null;
+let fractalStartTime = 0;
 
-function generateLiveFractal(prompt) {
-  let hash = 0;
-  for (let i = 0; i < prompt.length; i++) {
-    hash = prompt.charCodeAt(i) + ((hash << 5) - hash);
+const vertexShaderSource = `
+  attribute vec2 position;
+  void main() {
+    gl_Position = vec4(position, 0.0, 1.0);
   }
-  
-  const cx = -0.7 + (hash % 100) / 200;
-  const cy = 0.27 + (hash % 50) / 200;
-  
-  const canvas = document.getElementById('c');
-  const ctx = canvas.getContext('2d');
-  const W = canvas.width;
-  const H = canvas.height;
-  
-  let time = 0;
-  
-  function drawFrame() {
-    time += 0.02;
-    const zoom = 250 + Math.sin(time) * 50; 
+`;
+
+const fragmentShaderSource = `
+  precision highp float;
+  uniform vec2 resolution;
+  uniform float time;
+  uniform vec2 mouse;
+  uniform vec2 c_param;
+  uniform vec3 baseColor;
+
+  void main() {
+    vec2 uv = (gl_FragCoord.xy - 0.5 * resolution.xy) / min(resolution.y, resolution.x);
     
-    const imgData = ctx.createImageData(W, H);
-    const data = imgData.data;
+    // Пульсация зума и вращение
+    float zoom = 1.5 + sin(time * 0.5) * 0.3;
+    float angle = time * 0.1;
+    mat2 rot = mat2(cos(angle), -sin(angle), sin(angle), cos(angle));
+    uv = rot * uv * zoom;
     
-    let index = 0;
-    const maxIter = 50; 
+    vec2 z = uv;
+    vec2 c = c_param; // Координаты, полученные из промпта
     
-    for (let y = 0; y < H; y++) {
-      for (let x = 0; x < W; x++) {
-        let zx = (x - W / 2) / zoom;
-        let zy = (y - H / 2) / zoom;
-        
-        let i = 0;
-        while (zx * zx + zy * zy < 4 && i < maxIter) {
-          let tmp = zx * zx - zy * zy + cx + Math.sin(time) * 0.05;
-          zy = 2.0 * zx * zy + cy + Math.cos(time) * 0.05;
-          zx = tmp;
-          i++;
-        }
-        
-        if (i === maxIter) {
-          data[index] = 5; data[index + 1] = 5; data[index + 2] = 15;
-        } else {
-          const hue = (i * 5 + time * 50) % 360;
-          data[index] = Math.sin(hue * 0.017) * 127 + 128;
-          data[index + 1] = Math.sin(hue * 0.017 + 2) * 127 + 128;
-          data[index + 2] = Math.sin(hue * 0.017 + 4) * 127 + 128;
-        }
-        data[index + 3] = 255;
-        index += 4;
-      }
+    float iter = 0.0;
+    float maxIter = 80.0;
+    
+    for (float i = 0.0; i < 80.0; i++) {
+      if (dot(z, z) > 4.0) break;
+      z = vec2(z.x * z.x - z.y * z.y, 2.0 * z.x * z.y) + c;
+      iter++;
     }
     
-    ctx.putImageData(imgData, 0, 0);
-    fractalAnimId = requestAnimationFrame(drawFrame);
+    // Раскраска
+    if (iter == maxIter) {
+      gl_FragColor = vec4(0.02, 0.02, 0.06, 1.0); // Черный фон
+    } else {
+      float hue = iter / maxIter;
+      // Смешиваем базовый цвет (из промпта) с радужным переливом
+      vec3 rainbow = vec3(sin(hue * 6.28), sin(hue * 6.28 + 2.0), sin(hue * 6.28 + 4.0)) * 0.5 + 0.5;
+      vec3 finalColor = mix(baseColor, rainbow, 0.5);
+      gl_FragColor = vec4(finalColor, 1.0);
+    }
+  }
+`;
+
+function compileShader(gl, type, source) {
+  const shader = gl.createShader(type);
+  gl.shaderSource(shader, source);
+  gl.compileShader(shader);
+  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+    console.error(gl.getShaderInfoLog(shader));
+    return null;
+  }
+  return shader;
+}
+
+function startFractal(prompt) {
+  const canvas = document.getElementById('c');
+  
+  // Инициализация WebGL (только один раз)
+  if (!gl) {
+    gl = canvas.getContext('webgl');
+    if (!gl) {
+      alert("WebGL не поддерживается вашим браузером.");
+      return;
+    }
+    
+    const vs = compileShader(gl, gl.VERTEX_SHADER, vertexShaderSource);
+    const fs = compileShader(gl, gl.FRAGMENT_SHADER, fragmentShaderSource);
+    
+    fractalProgram = gl.createProgram();
+    gl.attachShader(fractalProgram, vs);
+    gl.attachShader(fractalProgram, fs);
+    gl.linkProgram(fractalProgram);
+    gl.useProgram(fractalProgram);
+    
+    // Буфер для прямоугольника на весь экран
+    const buffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    
+    const posLoc = gl.getAttribLocation(fractalProgram, "position");
+    gl.enableVertexAttribArray(posLoc);
+    gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+  }
+
+  // Превращаем текст в параметры
+  let hash = 0;
+  let r = 0, g = 0, b = 0;
+  for (let i = 0; i < prompt.length; i++) {
+    const charCode = prompt.charCodeAt(i);
+    hash = charCode + ((hash << 5) - hash);
+    r += Math.sin(charCode) * 0.1;
+    g += Math.cos(charCode) * 0.1;
+    b += Math.sin(charCode * 2) * 0.1;
   }
   
-  if (fractalAnimId) cancelAnimationFrame(fractalAnimId);
-  if (rafId) cancelAnimationFrame(rafId); // Останавливаем старый фон
+  // Ограничиваем цвета от 0 до 1
+  const baseColor = [Math.abs(r) % 1, Math.abs(g) % 1, Math.abs(b) % 1];
   
-  drawFrame();
+  // Координаты фрактала (чтобы он был красивым и не уходил в бесконечность)
+  const cx = -0.7 + (hash % 100) / 300;
+  const cy = 0.27 + (hash % 50) / 300;
+
+  const resLoc = gl.getUniformLocation(fractalProgram, "resolution");
+  const timeLoc = gl.getUniformLocation(fractalProgram, "time");
+  const cLoc = gl.getUniformLocation(fractalProgram, "c_param");
+  const colorLoc = gl.getUniformLocation(fractalProgram, "baseColor");
+
+  gl.uniform2f(cLoc, cx, cy);
+  gl.uniform3f(colorLoc, baseColor[0], baseColor[1], baseColor[2]);
+
+  let startTime = performance.now();
+  
+  // Останавливаем старые циклы
+  if (fractalAnimId) cancelAnimationFrame(fractalAnimId);
+  if (typeof rafId !== 'undefined' && rafId) cancelAnimationFrame(rafId);
+
+  function render() {
+    const time = (performance.now() - startTime) * 0.001;
+    
+    // Ресайз холста под окно
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = window.innerWidth * dpr;
+    const h = window.innerHeight * dpr;
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+      gl.viewport(0, 0, canvas.width, canvas.height);
+    }
+    
+    gl.uniform2f(resLoc, canvas.width, canvas.height);
+    gl.uniform1f(timeLoc, time);
+    
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    
+    fractalAnimId = requestAnimationFrame(render);
+  }
+  
+  render();
 }
-</script>
-</body>
-</html>
