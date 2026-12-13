@@ -206,6 +206,9 @@
 
   <div id="gen-step-form" class="generate-form" style="display: none;">
     <textarea class="generate-textarea" id="genPrompt" placeholder="Describe what you want to see..."></textarea>
+        <div id="pixelLiveNotice" style="display: none; font-size: 13px; color: #ffcc00; background: rgba(255, 204, 0, 0.1); padding: 10px; border-radius: 8px; border: 1px solid rgba(255, 204, 0, 0.3); margin-top: 10px;">
+      ⚠️ Demo version: Generates a random abstract tunnel fractal. Text matching is not supported yet.
+    </div>
     
     <div class="selectors-row">
       <div class="dropdown-group">
@@ -498,9 +501,15 @@ function selectOption(id, value, label, extraCost) {
     opt.classList.toggle('selected', opt.dataset.value === value);
   });
   
-  if (id === 'type') {
+    if (id === 'type') {
     currentType = value;
     currentTypeCost = extraCost;
+    
+    // Показываем предупреждение для Pixel Live
+    const notice = document.getElementById('pixelLiveNotice');
+    if (notice) {
+      notice.style.display = value === 'pixel_live' ? 'block' : 'none';
+    }
   } else {
     currentQuality = value;
     currentQualityCost = extraCost;
@@ -636,8 +645,7 @@ async function executeGeneration() {
       closeAllModals();
       openModal('gallery');
       openGallery();
-      
-      generateLiveFractal(prompt); 
+
       return;
     }
 
@@ -750,6 +758,7 @@ function downloadImage(base64Image, prompt) {
 }
 
 function downloadLiveFractal(prompt, params) {
+  // Создаем HTML-файл с WebGL (видеокарта рисует без лагов)
   const htmlContent = `
 <!DOCTYPE html>
 <html>
@@ -761,35 +770,85 @@ function downloadLiveFractal(prompt, params) {
 <body>
   <canvas id="c"></canvas>
   <script>
-    const canvas = document.getElementById('c'); const ctx = canvas.getContext('2d');
-    let W, H;
-    function resize() { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; }
-    window.addEventListener('resize', resize); resize();
-    const cx = ${params.cx}; const cy = ${params.cy};
-    let time = 0;
-    function draw() {
-      time += 0.02;
-      const zoom = 250 + Math.sin(time) * 50;
-      const imgData = ctx.createImageData(W, H); const data = imgData.data; let index = 0;
-      for (let y = 0; y < H; y++) {
-        for (let x = 0; x < W; x++) {
-          let zx = (x - W / 2) / zoom; let zy = (y - H / 2) / zoom; let i = 0;
-          while (zx * zx + zy * zy < 4 && i < 50) {
-            let tmp = zx * zx - zy * zy + cx + Math.sin(time) * 0.05;
-            zy = 2.0 * zx * zy + cy + Math.cos(time) * 0.05;
-            zx = tmp; i++;
-          }
-          if (i === 50) { data[index] = 5; data[index + 1] = 5; data[index + 2] = 15; }
-          else { const hue = (i * 5 + time * 50) % 360; data[index] = Math.sin(hue * 0.017) * 127 + 128; data[index + 1] = Math.sin(hue * 0.017 + 2) * 127 + 128; data[index + 2] = Math.sin(hue * 0.017 + 4) * 127 + 128; }
-          data[index + 3] = 255; index += 4;
+    const canvas = document.getElementById('c');
+    const gl = canvas.getContext('webgl');
+    if (!gl) { document.body.innerHTML = 'WebGL not supported'; }
+
+    const vsSource = \`
+      attribute vec2 position;
+      void main() { gl_Position = vec4(position, 0.0, 1.0); }
+    \`;
+
+    const fsSource = \`
+      precision highp float;
+      uniform vec2 resolution;
+      uniform float time;
+      void main() {
+        vec2 uv = (gl_FragCoord.xy - 0.5 * resolution.xy) / min(resolution.y, resolution.x);
+        float zoom = 1.5 + sin(time * 0.5) * 0.5;
+        uv *= zoom;
+        
+        vec2 z = uv;
+        vec2 c = vec2(${params.cx}, ${params.cy});
+        float iter = 0.0;
+        float maxIter = 50.0;
+        
+        for (float i = 0.0; i < 50.0; i++) {
+          if (dot(z, z) > 4.0) break;
+          z = vec2(z.x * z.x - z.y * z.y, 2.0 * z.x * z.y) + c;
+          iter++;
         }
+        
+        float hue = iter / maxIter;
+        vec3 color = vec3(sin(hue * 6.28), sin(hue * 6.28 + 2.0), sin(hue * 6.28 + 4.0)) * 0.5 + 0.5;
+        gl_FragColor = vec4(color, 1.0);
       }
-      ctx.putImageData(imgData, 0, 0); requestAnimationFrame(draw);
+    \`;
+
+    function compileShader(gl, type, source) {
+      const shader = gl.createShader(type);
+      gl.shaderSource(shader, source);
+      gl.compileShader(shader);
+      return shader;
     }
-    draw();
+
+    const program = gl.createProgram();
+    gl.attachShader(program, compileShader(gl, gl.VERTEX_SHADER, vsSource));
+    gl.attachShader(program, compileShader(gl, gl.FRAGMENT_SHADER, fsSource));
+    gl.linkProgram(program);
+    gl.useProgram(program);
+
+    const buffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const pos = gl.getAttribLocation(program, 'position');
+    gl.enableVertexAttribArray(pos);
+    gl.vertexAttribPointer(pos, 2, gl.FLOAT, false, 0, 0);
+
+    const resLoc = gl.getUniformLocation(program, 'resolution');
+    const timeLoc = gl.getUniformLocation(program, 'time');
+
+    let time = 0;
+    function render() {
+      time += 0.02;
+      gl.uniform2f(resLoc, canvas.width, canvas.height);
+      gl.uniform1f(timeLoc, time);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      requestAnimationFrame(render);
+    }
+
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      gl.viewport(0, 0, canvas.width, canvas.height);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+    render();
   <\/script>
 </body>
 </html>`;
+  
   const blob = new Blob([htmlContent], { type: 'text/html' });
   const link = document.createElement('a');
   link.href = URL.createObjectURL(blob);
@@ -797,6 +856,7 @@ function downloadLiveFractal(prompt, params) {
   document.body.appendChild(link); link.click(); document.body.removeChild(link);
 }
 
+// Старую функцию generateLiveFractal можно оставить, но она больше не вызывается
 // ==========================================
 // МОДАЛЬНЫЕ ОКНА И МЕНЮ
 // ==========================================
